@@ -1,0 +1,512 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+import 'l10n/app_localizations.dart';
+import 'state/locale_state.dart';
+
+import 'models/account_user.dart';
+import 'models/category.dart';
+import 'models/device.dart';
+import 'models/employee.dart';
+import 'models/role.dart';
+import 'widgets/adaptive_shell.dart';
+import 'models/store.dart';
+import 'screens/roles_screen.dart';
+import 'screens/role_edit_screen.dart';
+import 'router/routes.dart';
+import 'screens/account_edit_screen.dart';
+import 'screens/accounts_screen.dart';
+import 'screens/advertisements_screen.dart';
+import 'screens/device_edit_screen.dart';
+import 'screens/device_logs_screen.dart';
+import 'screens/device_status_screen.dart';
+import 'screens/devices_screen.dart';
+import 'screens/employee_edit_screen.dart';
+import 'screens/employees_screen.dart';
+import 'screens/orders_screen.dart';
+import 'screens/categories_admin_screen.dart';
+import 'screens/categories_screen.dart';
+import 'screens/category_edit_screen.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/landing_editor_screen.dart';
+import 'screens/landing_pages_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/integration_logs_screen.dart';
+import 'screens/inventory_operations_screen.dart';
+import 'screens/inventory_stock_screen.dart';
+import 'screens/inventory_visits_screen.dart';
+import 'screens/inventory_wastes_screen.dart';
+import 'screens/odoo_admin_screen.dart';
+import 'screens/organization_properties_screen.dart';
+import 'screens/profile_screen.dart';
+import 'services/api_client.dart';
+import 'screens/payment_methods_screen.dart';
+import 'screens/payment_method_edit_screen.dart';
+import 'models/payment_method.dart';
+import 'screens/product_edit_screen.dart';
+import 'screens/products_sales_screen.dart';
+import 'screens/products_screen.dart';
+import 'screens/receipt_info_edit_screen.dart';
+import 'screens/register_screen.dart';
+import 'screens/resource_explorer_screen.dart';
+import 'screens/charts_screen.dart';
+import 'screens/store_edit_screen.dart';
+import 'screens/offers_screen.dart';
+import 'screens/coupons_screen.dart';
+import 'screens/coupon_form_screen.dart';
+import 'screens/coupon_report_screen.dart';
+import 'screens/missing_products_screen.dart';
+import 'screens/organizations_screen.dart';
+import 'screens/stores_screen.dart';
+import 'screens/warehouses_screen.dart';
+import 'screens/inventory_movements_screen.dart';
+import 'screens/invoices_screen.dart';
+import 'screens/inventory_adjust_screen.dart';
+import 'screens/stock_transfers_screen.dart';
+import 'screens/stock_transfer_new_screen.dart';
+import 'screens/stock_transfer_detail_screen.dart';
+import 'screens/audit_screen.dart';
+import 'screens/system_config_screen.dart';
+import 'state/auth_state.dart';
+import 'services/app_info.dart';
+import 'config/app_config.dart';
+import 'theme/brand.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppConfig.init();
+  await AppInfo.init();
+  final localeState = LocaleState();
+  await localeState.init();
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthState()),
+        ChangeNotifierProvider.value(value: localeState),
+      ],
+      child: const WizardAdminApp(),
+    ),
+  );
+}
+
+class WizardAdminApp extends StatelessWidget {
+  const WizardAdminApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Wizard Admin',
+      debugShowCheckedModeBanner: false,
+      locale: context.watch<LocaleState>().locale,
+      supportedLocales: LocaleState.supported,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: _buildTheme(Brightness.light),
+      darkTheme: _buildTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
+      onGenerateRoute: (settings) => _withShell(settings, _route(settings)),
+      home: const _Initializer(),
+    );
+  }
+
+  /// On narrow (phone) widths every signed-in screen gets a top bar with a menu
+  /// button and a slide-out navigation panel; wide screens are left untouched.
+  Route<dynamic>? _withShell(RouteSettings settings, Route<dynamic>? route) {
+    if (route is! MaterialPageRoute || settings.name == Routes.login) return route;
+    return MaterialPageRoute(
+      settings: settings,
+      builder: (c) => AdaptiveShell(currentRoute: settings.name ?? '', child: route.builder(c)),
+    );
+  }
+
+  Route<dynamic>? _route(RouteSettings settings) {
+      switch (settings.name) {
+        case Routes.login:
+          return MaterialPageRoute(
+              builder: (_) => const LoginScreen(), settings: settings);
+
+        case Routes.dashboard:
+          return MaterialPageRoute(
+              builder: (_) => const DashboardScreen(), settings: settings);
+
+        case Routes.organizationProperties:
+          return MaterialPageRoute(
+              builder: (_) => const OrganizationPropertiesScreen(), settings: settings);
+
+        case Routes.deviceLogs:
+          return MaterialPageRoute(
+              builder: (_) => const DeviceLogsScreen(), settings: settings);
+
+        case Routes.organizations:
+          return MaterialPageRoute(
+              builder: (_) => const OrganizationsScreen(), settings: settings);
+
+        case Routes.systemConfig:
+          return MaterialPageRoute(
+              builder: (_) => const SystemConfigScreen(), settings: settings);
+
+        case Routes.systemAudit:
+          return MaterialPageRoute(
+              builder: (_) => const AuditScreen(), settings: settings);
+
+        case Routes.deviceStatus:
+          return MaterialPageRoute(
+              builder: (_) => const DeviceStatusScreen(), settings: settings);
+
+        case Routes.profile:
+          return MaterialPageRoute(
+              builder: (_) => const ProfileScreen(), settings: settings);
+
+        case Routes.productsSales:
+          return MaterialPageRoute(
+              builder: (_) => const ProductsSalesScreen(), settings: settings);
+
+        case Routes.stores:
+          return MaterialPageRoute(
+              builder: (_) => const StoresScreen(), settings: settings);
+
+        case Routes.warehouses:
+          return MaterialPageRoute(
+              builder: (_) => const WarehousesScreen(), settings: settings);
+
+        case Routes.storeEdit:
+          final store = settings.arguments as Store?;
+          return MaterialPageRoute(
+              builder: (_) => StoreEditScreen(store: store), settings: settings);
+
+        case Routes.accounts:
+          return MaterialPageRoute(
+              builder: (_) => const AccountsScreen(), settings: settings);
+
+        case Routes.accountEdit:
+          final account = settings.arguments as AccountUser?;
+          return MaterialPageRoute(
+              builder: (_) => AccountEditScreen(account: account), settings: settings);
+
+        case Routes.employees:
+          return MaterialPageRoute(
+              builder: (_) => const EmployeesScreen(), settings: settings);
+
+        case Routes.employeeEdit:
+          final employee = settings.arguments as Employee?;
+          return MaterialPageRoute(
+              builder: (_) => EmployeeEditScreen(employee: employee), settings: settings);
+
+        case Routes.roles:
+          return MaterialPageRoute(
+              builder: (_) => const RolesScreen(), settings: settings);
+
+        case Routes.roleEdit:
+          final role = settings.arguments as RoleInfo?;
+          return MaterialPageRoute(
+              builder: (_) => RoleEditScreen(role: role), settings: settings);
+
+        case Routes.devices:
+          return MaterialPageRoute(
+              builder: (_) => const DevicesScreen(), settings: settings);
+
+        case Routes.deviceEdit:
+          final device = settings.arguments as Device?;
+          return MaterialPageRoute(
+              builder: (_) => DeviceEditScreen(device: device), settings: settings);
+
+        case Routes.register:
+          return MaterialPageRoute(
+              builder: (_) => const RegisterScreen(), settings: settings);
+
+        case Routes.orders:
+          return MaterialPageRoute(
+              builder: (_) => const OrdersScreen(), settings: settings);
+
+        case Routes.inventoryVisits:
+          return MaterialPageRoute(
+              builder: (_) => const InventoryVisitsScreen(), settings: settings);
+
+        case Routes.inventoryTransfers:
+          return MaterialPageRoute(
+              builder: (_) => InventoryOperationsScreen(
+                    title: 'Inventory Transfers',
+                    route: Routes.inventoryTransfers,
+                    exportFilePrefix: 'inventory_transfers',
+                    fetcher: ApiClient().getInventoryTransfers,
+                  ),
+              settings: settings);
+
+        case Routes.inventoryReturns:
+          return MaterialPageRoute(
+              builder: (_) => InventoryOperationsScreen(
+                    title: 'Inventory Returns',
+                    route: Routes.inventoryReturns,
+                    exportFilePrefix: 'inventory_returns',
+                    fetcher: ApiClient().getInventoryReturns,
+                  ),
+              settings: settings);
+
+        case Routes.inventoryWastes:
+          return MaterialPageRoute(
+              builder: (_) => const InventoryWastesScreen(), settings: settings);
+
+        case Routes.invoices:
+          return MaterialPageRoute(
+              builder: (_) => const InvoicesScreen(), settings: settings);
+
+        case Routes.inventoryMovements:
+          return MaterialPageRoute(
+              builder: (_) => const InventoryMovementsScreen(), settings: settings);
+
+        case Routes.stockTransfers:
+          return MaterialPageRoute(
+              builder: (_) => const StockTransfersScreen(), settings: settings);
+
+        case Routes.stockTransferNew:
+          return MaterialPageRoute(
+              builder: (_) => const StockTransferNewScreen(), settings: settings);
+
+        case Routes.stockTransferView:
+          final transferId = settings.arguments as int;
+          return MaterialPageRoute(
+              builder: (_) => StockTransferDetailScreen(transferId: transferId), settings: settings);
+
+        case Routes.inventoryAdjust:
+          return MaterialPageRoute(
+              builder: (_) => const InventoryAdjustScreen(), settings: settings);
+
+        case Routes.inventoryStock:
+          return MaterialPageRoute(
+              builder: (_) => const InventoryStockScreen(), settings: settings);
+
+        case Routes.advertisements:
+          return MaterialPageRoute(
+              builder: (_) => const AdvertisementsScreen(), settings: settings);
+
+        case Routes.offers:
+          return MaterialPageRoute(
+              builder: (_) => const OffersScreen(), settings: settings);
+
+        case Routes.coupons:
+          return MaterialPageRoute(
+              builder: (_) => const CouponsScreen(), settings: settings);
+
+        case Routes.couponEdit:
+          final cargs = (settings.arguments as Map<String, dynamic>?) ?? const {};
+          return MaterialPageRoute<bool>(
+              builder: (_) => CouponFormScreen(
+                    couponId: cargs['couponId'] as int?,
+                    startInBatch: cargs['batch'] == true,
+                  ),
+              settings: settings);
+
+        case Routes.couponReport:
+          return MaterialPageRoute(
+              builder: (_) => const CouponReportScreen(), settings: settings);
+
+        case Routes.missingProducts:
+          return MaterialPageRoute(
+              builder: (_) => const MissingProductsScreen(), settings: settings);
+
+        case Routes.landingPages:
+          return MaterialPageRoute(
+              builder: (_) => const LandingPagesScreen(), settings: settings);
+
+        case Routes.products:
+          return MaterialPageRoute(
+              builder: (_) => const ProductsScreen(), settings: settings);
+
+        case Routes.categories:
+          // With a Store argument → store-scoped view (from Stores screen)
+          // Without argument → global picker view (from sidebar)
+          return MaterialPageRoute(
+              builder: (_) => settings.arguments is Store
+                  ? CategoriesScreen(store: settings.arguments as Store)
+                  : const CategoriesAdminScreen(),
+              settings: settings);
+
+        case Routes.categoryEdit:
+          final args = settings.arguments as Map<String, dynamic>;
+          return MaterialPageRoute(
+              builder: (_) => CategoryEditScreen(
+                category: args['category'] as Category,
+                storeSlug: (args['store'] as Store?)?.name ?? args['storeSlug'] as String,
+              ),
+              settings: settings);
+
+        case Routes.productEdit:
+          final args = settings.arguments as Map<String, dynamic>;
+          return MaterialPageRoute(
+              builder: (_) => ProductEditScreen(
+                productId: args['productId'] as int?,
+                storeSlug: args['storeSlug'] as String,
+                initialBarcode: args['initialBarcode'] as String?,
+              ),
+              settings: settings);
+
+        case Routes.paymentMethods:
+          return MaterialPageRoute(
+              builder: (_) => PaymentMethodsScreen(
+                  store: settings.arguments as Store),
+              settings: settings);
+
+        case Routes.receiptInfoEdit:
+          return MaterialPageRoute(
+              builder: (_) => ReceiptInfoEditScreen(
+                  store: settings.arguments as Store),
+              settings: settings);
+
+        case Routes.odooAdmin:
+          return MaterialPageRoute(
+              builder: (_) => const OdooAdminScreen(),
+              settings: settings);
+
+        case Routes.integrationLogs:
+          return MaterialPageRoute(
+              builder: (_) => const IntegrationLogsScreen(),
+              settings: settings);
+
+        case Routes.resourceExplorerGlobal:
+          return MaterialPageRoute(
+              builder: (_) => const ResourceExplorerScreen(),
+              settings: settings);
+
+        case Routes.resourceExplorer:
+          return MaterialPageRoute(
+              builder: (_) => ResourceExplorerScreen(
+                  store: settings.arguments as Store),
+              settings: settings);
+
+        case Routes.landingEditor:
+          final editorArgs = settings.arguments as Map<String, dynamic>;
+          return MaterialPageRoute(
+              builder: (_) => LandingEditorScreen(
+                  store: editorArgs['store'] as Store?,
+                  orgSlug: editorArgs['orgSlug'] as String,
+                  pageKey: editorArgs['pageKey'] as String? ?? 'KIOSK_LANDING'),
+              settings: settings);
+
+        case Routes.charts:
+          return MaterialPageRoute(
+              builder: (_) => const ChartsScreen(), settings: settings);
+
+        case Routes.paymentMethodEdit:
+          return MaterialPageRoute(
+              builder: (_) => PaymentMethodEditScreen(
+                  method: settings.arguments as AdminPaymentMethodView),
+              settings: settings);
+
+        case Routes.paymentMethodsGlobal:
+          return MaterialPageRoute(
+              builder: (_) => const PaymentMethodsScreen(),
+              settings: settings);
+
+        case Routes.receiptInfoGlobal:
+          return MaterialPageRoute(
+              builder: (_) => ReceiptInfoEditScreen(
+                  store: const Store(id: 1, name: 'wizard')),
+              settings: settings);
+
+        default:
+          return MaterialPageRoute(
+              builder: (_) => const LoginScreen(), settings: settings);
+      }
+  }
+
+  ThemeData _buildTheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final scheme = Brand.scheme(brightness);
+    OutlineInputBorder soft(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: c, width: w),
+        );
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: isDark ? const Color(0xFF0E1514) : const Color(0xFFF3F6F5),
+      // Flat, bordered cards instead of soft shadows.
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: isDark ? const Color(0xFF16201F) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+      ),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1, thickness: 1),
+      // One look for every text field and drop-down in the app.
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: scheme.surface,
+        border: soft(scheme.outlineVariant),
+        enabledBorder: soft(scheme.outlineVariant),
+        focusedBorder: soft(scheme.primary, 1.5),
+        errorBorder: soft(scheme.error),
+        focusedErrorBorder: soft(scheme.error, 1.5),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingRowColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+        dataRowMinHeight: 40,
+        dataRowMaxHeight: 52,
+        dividerThickness: 0.6,
+      ),
+      fontFamily: 'Inter',
+      // Inter has no Arabic glyphs at all, so Arabic text (product and
+      // category names, etc.) needs an explicit fallback or it renders as
+      // empty boxes. Loaded alongside Inter in web/index.html.
+      fontFamilyFallback: const ['Noto Sans Arabic'],
+    );
+  }
+}
+
+class _Initializer extends StatefulWidget {
+  const _Initializer();
+
+  @override
+  State<_Initializer> createState() => _InitializerState();
+}
+
+class _InitializerState extends State<_Initializer> {
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    final auth = context.read<AuthState>();
+    await auth.init();
+    if (!mounted) return;
+    setState(() => _ready = true);
+    if (auth.isLoggedIn) {
+      Navigator.of(context).pushReplacementNamed(
+          auth.needsOrganizationPick ? Routes.organizations : Routes.dashboard);
+    } else {
+      Navigator.of(context).pushReplacementNamed(Routes.login);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    return const SizedBox.shrink();
+  }
+}

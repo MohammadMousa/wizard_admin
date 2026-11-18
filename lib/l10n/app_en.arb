@@ -1,0 +1,968 @@
+{
+  "@@locale": "en",
+  "navDashboard": "Dashboard",
+  "navReporting": "Reporting",
+  "navOrders": "Orders",
+  "navCouponSales": "Coupon Sales",
+  "navProductsSales": "Products Sales",
+  "navCharts": "Charts",
+  "navInventory": "Inventory",
+  "navStock": "Stock",
+  "navTransfers": "Transfers",
+  "navReturns": "Returns",
+  "navVisits": "Visits",
+  "navWastes": "Wastes",
+  "navCatalog": "Catalog",
+  "navProducts": "Products",
+  "navMissingProducts": "Missing Products",
+  "navCategories": "Categories",
+  "navMarketing": "Marketing",
+  "navAdvertisements": "Advertisements",
+  "navPages": "Pages",
+  "navOffers": "Offers",
+  "navCoupons": "Coupons",
+  "navAdministration": "Administration",
+  "navOrganizationSettings": "Organization Settings",
+  "navBranches": "Branches",
+  "navAccounts": "Accounts",
+  "navCashiers": "Cashiers",
+  "navRoles": "Roles",
+  "navPaymentMethods": "Payment Methods",
+  "navReceiptInfo": "Receipt Info",
+  "navFilesManager": "Files Manager",
+  "navPosTerminals": "POS Terminals",
+  "navTerminals": "Terminals",
+  "navTerminalLogs": "Terminal Logs",
+  "navTerminalStatus": "Terminal Status",
+  "navIntegrations": "Integrations",
+  "navOdoo": "Odoo",
+  "navSyncLogs": "Sync Logs",
+  "navSystem": "System",
+  "navOrganizations": "Organizations",
+  "navSystemConfiguration": "System Configuration",
+  "navAudit": "Audit",
+  "menuProfile": "Profile",
+  "menuAbout": "About",
+  "menuRefreshPermissions": "Refresh permissions",
+  "menuSignOut": "Sign out",
+  "menuLanguage": "Language",
+  "appTitle": "Wizard Admin",
+  "loginUsername": "Username",
+  "loginPassword": "Password",
+  "loginSignIn": "Sign In",
+  "languageEnglish": "English",
+  "languageArabic": "العربية",
+  "retry": "Retry",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "edit": "Edit",
+  "refresh": "Refresh",
+  "selectBranch": "Select Branch",
+  "signOutAction": "Sign Out",
+  "resetPin": "Reset PIN",
+  "sessions": "Sessions",
+  "disable": "Disable",
+  "enable": "Enable",
+  "disabled": "Disabled",
+  "revenue": "Revenue",
+  "revenueByMonths": "Revenue by months",
+  "todayRevenue": "TODAY REVENUE",
+  "totalRevenue": "TOTAL REVENUE",
+  "todayOrders": "TODAY ORDERS",
+  "totalOrders": "TOTAL ORDERS",
+  "overview": "Overview",
+  "totalTerminals": "Total installed Terminals",
+  "avgRevenuePerTerminal": "Average Revenue Per Terminal",
+  "avgOrdersPerTerminal": "Avg Num of Orders / Terminal",
+  "newBranch": "New Branch",
+  "editBranch": "Edit branch",
+  "payment": "Payment",
+  "landing": "Landing",
+  "newCashier": "New Cashier",
+  "signOutCashierQ": "Sign out cashier?",
+  "deleteCashierQ": "Delete cashier?",
+  "noCashiers": "No cashiers found.",
+  "noBranch": "No branch",
+  "cashierSignedOut": "Cashier signed out.",
+  "cashierNoSession": "Cashier had no active session.",
+  "sessionSignOutNote": "That session will be signed out and need the PIN again on its next action.",
+  "close": "Close",
+  "total": "Total",
+  "import_": "Import",
+  "export_": "Export",
+  "exportCsv": "Export CSV",
+  "exportPdf": "Export PDF",
+  "columns": "Columns",
+  "selectStatus": "Select Status",
+  "enabled": "Enabled",
+  "yes": "Yes",
+  "no": "No",
+  "orderReference": "Order reference",
+  "selectTerminal": "Select Terminal",
+  "selectPaymentMethod": "Select Payment Method",
+  "selectSync": "Select Sync",
+  "alwaysShown": "Always shown",
+  "reset": "Reset",
+  "done": "Done",
+  "viewProducts": "View products",
+  "noProductsOnOrder": "No products on this order.",
+  "description": "Description",
+  "barcode": "Barcode",
+  "qty": "Qty",
+  "tax": "Tax",
+  "totalInclVat": "Total (incl. VAT)",
+  "colId": "#ID",
+  "branch": "Branch",
+  "terminal": "Terminal",
+  "paymentRef": "Payment Ref",
+  "date": "Date",
+  "subTotal": "Sub-Total",
+  "vat": "VAT",
+  "paymentType": "Payment Type",
+  "status": "Status",
+  "synced": "Synced",
+  "invoice": "Invoice",
+  "deleteProductQ": "Delete product?",
+  "displaySettings": "Display settings",
+  "exportProducts": "Export products",
+  "exportAsCsv": "Export as CSV",
+  "exportAsXlsx": "Export as Excel (XLSX)",
+  "newProduct": "New Product",
+  "selectCategory": "Select Category",
+  "selectVisibility": "Select Visibility",
+  "public_": "Public",
+  "notPublic": "Not public",
+  "searchProductHint": "Search by name or scan a barcode",
+  "clearFilters": "Clear filters",
+  "noProductsFound": "No products found",
+  "previous": "Previous",
+  "next": "Next",
+  "noEntries": "No entries",
+  "showingEntries": "Showing {from}–{to} of {total} entries",
+  "@showingEntries": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionsOf": "Sessions — {name}",
+  "@sessionsOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signOutEverywhereQ": "Sign out \"{name}\" everywhere? They will need to enter their PIN again.",
+  "@signOutEverywhereQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signOutNameQ": "Sign out \"{name}\"? They will need to log in again on their next action.",
+  "@signOutNameQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteNameQ": "Delete \"{name}\"? This cannot be undone.",
+  "@deleteNameQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rowsPerPage": "Rows per page",
+  "selectDateRange": "Select date range",
+  "from": "From",
+  "to": "To",
+  "apply": "Apply",
+  "error": "Error",
+  "ok": "OK",
+  "deleted": "Deleted",
+  "search": "Search…",
+  "selectCashier": "Select Cashier",
+  "cashier": "Cashier",
+  "name": "Name",
+  "actions": "Actions",
+  "confirm": "Confirm",
+  "product": "Product",
+  "details": "Details",
+  "order": "Order",
+  "discount": "Discount",
+  "addCoupon": "Add coupon",
+  "appliesTo": "Applies to",
+  "batchCreate": "Batch create",
+  "cannotDeleteCoupon": "Cannot delete coupon",
+  "code": "Code",
+  "deleteCoupon": "Delete coupon",
+  "disableInstead": "Disable instead",
+  "discountGiven": "Discount given",
+  "expires": "Expires",
+  "noCoupons": "No coupons found.",
+  "couponNotUsed": "Not used on any order yet.",
+  "redemptions": "Redemptions",
+  "searchCodeOrName": "Search by code or name",
+  "used": "Used",
+  "addOffer": "Add offer",
+  "allBranches": "All branches",
+  "allOrSomeBranches": "All / some branches",
+  "amount": "Amount",
+  "amountOrPercentage": "Amount / Percentage",
+  "deleteOffer": "Delete offer",
+  "endDate": "End date",
+  "global": "Global",
+  "noOffers": "No offers found.",
+  "offerNotApplied": "Not applied to any order yet.",
+  "percentage": "Percentage",
+  "recentApplications": "Recent applications",
+  "searchByName": "Search by name",
+  "searchProductToAdd": "Search product to add…",
+  "someBranches": "Some branches",
+  "startDate": "Start date",
+  "submit": "Submit",
+  "type": "Type",
+  "noPaymentMethods": "No payment methods configured",
+  "saving": "Saving…",
+  "deleteRoleQ": "Delete role?",
+  "newRole": "New role",
+  "noRoles": "No roles found.",
+  "deleteAccountQ": "Delete account?",
+  "newAccount": "New Account",
+  "noAccounts": "No accounts found.",
+  "appVersion": "App Version",
+  "created": "Created",
+  "deleteTerminalQ": "Delete terminal?",
+  "disconnect": "Disconnect",
+  "disconnectSelectedQ": "Disconnect selected sessions?",
+  "disconnectSessionQ": "Disconnect session?",
+  "lastSeen": "Last Seen",
+  "newTerminal": "New Terminal",
+  "noActiveSessions": "No active sessions.",
+  "noTerminals": "No terminals found.",
+  "signOutAll": "Sign Out All",
+  "signOutAllQ": "Sign out all sessions?",
+  "signOutTerminalQ": "Sign out terminal?",
+  "terminalSignOutNote": "That terminal will be signed out and need to log in again on its next action.",
+  "company": "Company",
+  "inventoryStock": "Inventory Stock",
+  "searchProduct": "Search product…",
+  "navWarehouses": "Warehouses",
+  "newWarehouse": "New Warehouse",
+  "editWarehouse": "Edit Warehouse",
+  "warehouseName": "Name",
+  "nameEnglish": "Name (English)",
+  "nameArabic": "Name (Arabic)",
+  "active": "Active",
+  "inactive": "Inactive",
+  "deactivate": "Deactivate",
+  "activate": "Activate",
+  "save": "Save",
+  "noWarehouses": "No warehouses yet.",
+  "warehousesNote": "Warehouses belong to the company, not to a branch.",
+  "deleteWarehouseQ": "Delete warehouse?",
+  "warehouseDeleteNote": "A warehouse that has ever held stock cannot be deleted; deactivate it instead.",
+  "nameRequired": "Name is required.",
+  "places": "Places",
+  "selectPlace": "Select Place",
+  "place": "Place",
+  "warehouse": "Warehouse",
+  "quantity": "Quantity",
+  "totalQuantity": "Total Quantity",
+  "navMovements": "Movements",
+  "navStockEntry": "Stock Entry",
+  "stockMovements": "Stock Movements",
+  "addStockEntry": "Add stock entry",
+  "selectType": "Select Type",
+  "change": "Change",
+  "reference": "Reference",
+  "byUser": "By",
+  "note": "Note",
+  "moveSale": "Sale",
+  "moveWaste": "Waste",
+  "moveVisitTransfer": "Transfer",
+  "moveVisitReturn": "Return",
+  "moveOpening": "Opening stock",
+  "moveAdjustment": "Adjustment",
+  "stockEntry": "Stock Entry",
+  "entryType": "Entry type",
+  "openingHelp": "Opening stock adds quantities to the place.",
+  "adjustmentHelp": "An adjustment adds or removes quantity (use a minus sign to remove). Stock may go below zero.",
+  "addProduct": "Add product",
+  "noLinesYet": "No products added yet.",
+  "saveEntry": "Save entry",
+  "entrySaved": "Stock entry saved.",
+  "pickPlaceFirst": "Choose a place first.",
+  "addOneProduct": "Add at least one product.",
+  "badQuantity": "Enter valid quantities (up to 3 decimals; opening stock must be above zero, adjustments cannot be zero).",
+  "tooManyLines": "At most 500 products per entry.",
+  "alreadyAdded": "That product is already in the list.",
+  "remove": "Remove",
+  "addProperty": "Add Property",
+  "allProperties": "All properties",
+  "searchProperties": "Search properties",
+  "key": "Key",
+  "value": "Value",
+  "registeredForVat": "Registered for VAT",
+  "vatNumberLink": "VAT number (Receipt Info)",
+  "searchKeysHint": "Search keys, e.g. sync or offline",
+  "noMatchingKeys": "No matching keys",
+  "removePropertyNote": "This removes the property for your organization. It cannot be undone.",
+  "arabicNameLabel": "Arabic (عربي)",
+  "branchGroupHelp": "Assign this branch to a branch group (optional).",
+  "branchGroup": "Branch Group",
+  "branchSlug": "Branch Identifier (slug)",
+  "displayName": "Display Name",
+  "englishLabel": "English",
+  "inactiveBranchNote": "Inactive branches are hidden from all queries",
+  "noGroup": "— No Group —",
+  "shortCode": "Short code",
+  "shortCodeEg": "Short code (e.g. WH)",
+  "slugEg": "Slug (e.g. main-store)",
+  "suggest": "Suggest",
+  "visibility": "Visibility",
+  "add": "Add",
+  "addBarcode": "Add Barcode",
+  "additionalBarcodes": "Additional Barcodes",
+  "addTag": "Add tag",
+  "arabicLabel": "Arabic",
+  "barcodes": "Barcodes",
+  "category": "Category",
+  "gallery": "Gallery",
+  "noAdditionalBarcodes": "No additional barcodes",
+  "noCategory": "No category",
+  "price": "Price",
+  "priceSar": "Price (SAR)",
+  "primaryBarcodeReq": "Primary Barcode *",
+  "primaryBarcode": "Primary Barcode",
+  "tags": "Tags",
+  "visibleOnTerminals": "Product is visible on the terminals",
+  "hiddenFromTerminals": "Product is hidden from the terminals",
+  "allTerminals": "All terminals",
+  "clearDate": "Clear date",
+  "noLogs": "No logs found",
+  "open": "Open",
+  "size": "Size",
+  "terminalLogs": "Terminal logs",
+  "byBranch": "By branch",
+  "byCompany": "By company",
+  "cleanCreated": "Clean created",
+  "createProduct": "Create product",
+  "missing": "Missing",
+  "nothingToShow": "Nothing to show.",
+  "allCashiers": "All cashiers",
+  "allReasons": "All reasons",
+  "csv": "CSV",
+  "excelXlsx": "Excel (.xlsx)",
+  "inventoryWastes": "Inventory Wastes",
+  "noWastes": "No wastes.",
+  "recordWaste": "Record waste",
+  "view": "View",
+  "wasteSearchHint": "Waste no. or notes",
+  "organization": "Organization",
+  "serverProperties": "Server Properties",
+  "slug": "Slug",
+  "currency": "Currency",
+  "vatRate": "VAT Rate",
+  "taxOnNote": "Orders are taxed at the VAT rate above. Invoices are \"Tax Invoice\" with the VAT number.",
+  "taxOffNote": "Orders are taxed at 0%. Invoices are plain \"Invoice\" with no VAT number or taxes line.",
+  "chargeVatQ": "Charge VAT?",
+  "stopVatQ": "Stop charging VAT?",
+  "chargeVatBody": "New orders will be taxed at the organization VAT rate and invoices will be titled \"Tax Invoice\" with the VAT number. Existing orders keep the rate they were created with.",
+  "stopVatBody": "New orders will be taxed at 0%, and invoices will be titled \"Invoice\" without the VAT number or the taxes line. Existing orders keep the rate they were created with.",
+  "clear": "Clear",
+  "pushNow": "Push Now",
+  "odooCustomerNote": "All orders use this Odoo customer instead of device/user identity.",
+  "automaticPull": "Automatic pull",
+  "catalogSync": "Catalog Sync",
+  "connection": "Connection",
+  "customerNameOverride": "Customer Name (Override, optional)",
+  "deleteSyncHistory": "Delete sync history",
+  "failed": "Failed",
+  "forceFullPull": "Force Full Pull",
+  "mappings": "Mappings",
+  "noSyncRequests": "No sync requests yet.",
+  "odooBaseUrl": "Odoo Base URL",
+  "odooIntegration": "Odoo Integration",
+  "orderPush": "Order Push",
+  "orderSyncQueue": "Order Sync Queue",
+  "pointOfSale": "Point of Sale",
+  "pull": "Pull",
+  "pullNote": "Pulls data from Odoo into Wizard. Incremental after first run.",
+  "repairMappings": "Repair Mappings",
+  "sales": "Sales",
+  "saveConnection": "Save Connection",
+  "ordersPushedNote": "Where orders pushed to Odoo end up.",
+  "yesDelete": "Yes, Delete",
+  "allowWithOffers": "Allow together with automatic offers",
+  "back": "Back",
+  "batchOfCoupons": "Batch of coupons",
+  "copyAll": "Copy all",
+  "discountType": "Discount type",
+  "downloadCsv": "Download CSV",
+  "fixedAmount": "Fixed amount",
+  "importCsvTxtXlsx": "Import CSV, TXT or XLSX",
+  "emptyLimitNote": "Leave a limit empty for no limit.",
+  "myOwnCodes": "My own codes",
+  "none": "None",
+  "creditCashierNote": "Optional: credit the coupon to one cashier in reports",
+  "randomCodes": "Random codes",
+  "selectedBranches": "Selected branches",
+  "selectedProducts": "Selected products",
+  "singleCoupon": "Single coupon",
+  "couponOffNote": "When off, the coupon is refused on orders that already get an offer.",
+  "wholeOrder": "Whole order",
+  "actor": "Actor",
+  "all": "All",
+  "allActions": "All actions",
+  "allOrganizations": "All organizations",
+  "allTypes": "All types",
+  "clearAudit": "Clear audit",
+  "clearBeforeDate": "Clear entries before a date…",
+  "clearEverything": "Clear everything",
+  "ip": "IP",
+  "newValue": "New value",
+  "noAuditEntries": "No audit entries.",
+  "oldValue": "Old value",
+  "allStatuses": "All Statuses",
+  "copied": "Copied to clipboard",
+  "copy": "Copy",
+  "pdf": "PDF",
+  "saveTxt": "Save .txt",
+  "clearLockouts": "Clear login lockouts",
+  "flushCache": "Flush cache",
+  "lockoutNote": "Lifts every lockout. Not part of \"Flush cache\".",
+  "otherGlobalSettings": "Other global settings (read-only)",
+  "runAll": "Run all",
+  "runNow": "Run now",
+  "saveCache": "Save cache",
+  "availableIn": "Available in",
+  "change_": "Change",
+  "changeIcon": "Change icon",
+  "changeProviderQ": "Change the provider?",
+  "editPaymentMethod": "Edit Payment Method",
+  "keyFixed": "Key (cannot be changed)",
+  "paymentUrl": "Payment URL (https://…)",
+  "provider": "Provider",
+  "sortOrder": "Sort order",
+  "iconNote": "The icon is saved right away. Cleared = the terminal uses its built-in icon.",
+  "worksOffline": "Works offline",
+  "role": "Role",
+  "phone": "Phone",
+  "usernameReq": "Username *",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "nameReq": "Name *",
+  "rename": "Rename",
+  "addImage": "Add image",
+  "noImagesYet": "No images yet",
+  "preview": "Preview",
+  "removeImageQ": "Remove image?",
+  "removeFromSlideshow": "Removes it from the slideshow only.",
+  "skip": "Skip",
+  "tapAddImage": "Tap \"Add image\" to upload the first slide",
+  "copyUrl": "Copy URL",
+  "create": "Create",
+  "deleteAssetQ": "Delete asset?",
+  "duplicate": "Duplicate",
+  "imageUnavailable": "Image unavailable",
+  "move": "Move",
+  "moveToDirectory": "Move to directory",
+  "newDirectory": "New Directory",
+  "noDirectories": "No directories yet",
+  "openInNewTab": "Open in new tab",
+  "previewAsKiosk": "Preview as kiosk",
+  "selectDirectory": "Select a directory",
+  "uploadFile": "Upload file",
+  "uploadMultiple": "Upload multiple files",
+  "accountLevel": "Account level",
+  "addBranch": "Add branch",
+  "address": "Address",
+  "birthDate": "Birth date",
+  "cashierSince": "Cashier since",
+  "email": "Email",
+  "gender": "Gender",
+  "noRoleAssigned": "No role assigned",
+  "notes": "Notes",
+  "notSpecified": "Not specified",
+  "terminalNumber": "Terminal number (1–99)",
+  "terminalType": "Terminal type",
+  "noneDash": "— none —",
+  "orderRefPattern": "Order reference pattern",
+  "branchReq": "Branch *",
+  "selectAllICanGive": "Select all I can give",
+  "current": "Current",
+  "explore": "Explore",
+  "noOrganizations": "No organizations found.",
+  "filterColon": "Filter:",
+  "offline": "Offline",
+  "online": "Online",
+  "unknown": "Unknown",
+  "activeSessions": "Active sessions",
+  "changePassword": "Change Password",
+  "myProfile": "My Profile",
+  "mySessions": "My sessions",
+  "nothingToSave": "Nothing to save.",
+  "passwordChanged": "Password changed successfully.",
+  "detailsSaved": "Personal details saved.",
+  "savePassword": "Save password",
+  "viewSessions": "View sessions",
+  "navStockTransfers": "Stock Transfers",
+  "stockTransfers": "Stock Transfers",
+  "newTransfer": "New transfer",
+  "transfersTab": "Transfers",
+  "inTransitTab": "In transit",
+  "statusDraft": "Draft",
+  "statusDispatched": "Dispatched",
+  "statusReceived": "Received",
+  "statusCancelled": "Cancelled",
+  "fromPlace": "From",
+  "toPlace": "To",
+  "selectFromPlace": "Select sending place",
+  "selectToPlace": "Select receiving place",
+  "transferLines": "Lines",
+  "transferNo": "Transfer #",
+  "createdAtLabel": "Created",
+  "createdByLabel": "Created by",
+  "noTransfers": "No transfers yet.",
+  "noInTransit": "Nothing in transit.",
+  "transfersCount": "Transfers",
+  "createTransfer": "Create transfer",
+  "placesMustDiffer": "Choose two different places.",
+  "dispatchAction": "Dispatch",
+  "receiveAction": "Receive",
+  "cancelTransfer": "Cancel transfer",
+  "dispatchQ": "Dispatch this transfer?",
+  "dispatchBody": "The sending place's stock goes down now and the goods are in transit until the receiving place confirms.",
+  "cancelDraftBody": "Nothing has moved yet. The transfer is simply cancelled.",
+  "cancelDispatchedBody": "The goods go back to the sending place's stock.",
+  "cancelTransferQ": "Cancel this transfer?",
+  "receiveTitle": "Receive transfer",
+  "receiveNote": "Enter what actually arrived. A shortage is written off from stock.",
+  "sentQty": "Sent",
+  "receivedQty": "Received",
+  "shortageQty": "Shortage",
+  "receivedTooMuch": "Received quantity cannot be more than the sent quantity.",
+  "transferCreated": "Transfer created.",
+  "transferUpdated": "Transfer updated.",
+  "dispatchedAtLabel": "Dispatched",
+  "receivedAtLabel": "Received",
+  "cancelledAtLabel": "Cancelled",
+  "byWho": "by {name}",
+  "openAction": "Open",
+  "pendingTransferNote": "Draft transfers do not move any stock until dispatched.",
+  "moveTransferOut": "Transfer out",
+  "moveTransferIn": "Transfer in",
+  "moveTransferShortage": "Transfer shortage",
+  "moveTransferCancel": "Transfer cancelled",
+  "@byWho": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "badTransferQuantity": "Enter valid quantities above zero (up to 3 decimals).",
+  "noSingleProduct": "No single product found for \"{v}\".",
+  "@noSingleProduct": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "permissionsCount": "Permissions ({n})",
+  "@permissionsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "permissionsGivenTo": "{n} permissions · given to {m}",
+  "@permissionsGivenTo": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedEntries": "Deleted {n} entries.",
+  "@deletedEntries": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteSelectedN": "Delete selected ({n})",
+  "@deleteSelectedN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "nEntries": "{n} entries",
+  "@nEntries": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteOfferNameQ": "Delete \"{name}\"? Past orders keep their discount.",
+  "@deleteOfferNameQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nOffers": "{n} offers",
+  "@nOffers": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "nCoupons": "{n} coupons",
+  "@nCoupons": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "redemptionsOf": "Redemptions of {code}",
+  "@redemptionsOf": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "signOutDeviceNameQ": "Sign out \"{name}\"? It will need to log in again on its next action.",
+  "@signOutDeviceNameQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyLabel": "Key: {v}",
+  "@keyLabel": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "lastPull": "Last pull: {v}",
+  "@lastPull": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "lastPush": "Last push: {v}",
+  "@lastPush": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingOrders": "Pending orders: {v}",
+  "@pendingOrders": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "failedOrders": "Failed orders: {v}",
+  "@failedOrders": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectedN": "Disconnected {n} session(s).",
+  "@disconnectedN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "signOutDeviceEverywhereQ": "Sign out \"{name}\" everywhere? It will need to log in again on its next action.",
+  "@signOutDeviceEverywhereQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectSelected": "Disconnect Selected",
+  "movedTo": "Moved \"{name}\" to {dir}",
+  "@movedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFromDirQ": "Delete \"{name}\" from {dir}?",
+  "@deleteFromDirQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicatedAs": "Duplicated as {name}",
+  "@duplicatedAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copiedUrl": "Copied: {url}",
+  "@copiedUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "noFilesIn": "No files in {dir}",
+  "@noFilesIn": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteSelectedRecordsQ": "Delete {n} selected record(s)? This cannot be undone.",
+  "@deleteSelectedRecordsQ": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "nSelected": "{n} selected",
+  "@nSelected": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteKeyQ": "Delete \"{name}\"?",
+  "@deleteKeyQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "setNewPin": "Set a new 6-digit PIN for {name}.",
+  "@setNewPin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pageN": "Page {n}",
+  "@pageN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "methodTurnedOn": "\"{name}\" will be turned on.",
+  "@methodTurnedOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "methodTurnedOff": "\"{name}\" will be turned off.",
+  "@methodTurnedOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "asOf": "as of {v}",
+  "@asOf": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "importFinished": "Import finished",
+  "importList": "Import list",
+  "noProductsYet": "No products yet.",
+  "saved": "Saved",
+  "newCategory": "New Category",
+  "noCategoriesYet": "No categories yet",
+  "addCategory": "Add category",
+  "inventoryVisits": "Inventory Visits",
+  "accountCreated": "Account created successfully.",
+  "registerAccount": "Register Account",
+  "createAccount": "Create Account",
+  "backToAccounts": "Back to Accounts",
+  "columnsColon": "Columns:",
+  "heightColon": "Height:",
+  "noData": "No data",
+  "generate": "Generate",
+  "sessionRefreshed": "Session refreshed.",
+  "deleteCategoryQ": "Delete category?",
+  "camera": "Camera",
+  "saveImage": "Save image",
+  "destinationDirectory": "Destination directory",
+  "newDirectoryName": "New directory name",
+  "imageName": "Image name",
+  "rememberChoice": "Remember my choice",
+  "filename": "Filename",
+  "upload": "Upload",
+  "selectResource": "Select Resource",
+  "noAssets": "No assets",
+  "productsDisplay": "Products display",
+  "addRole": "Add role",
+  "takeAway": "Take away",
+  "scope": "Scope",
+  "branchGroupLabel": "Branch group",
+  "male": "Male",
+  "female": "Female",
+  "replacePageQ": "Replace existing page?",
+  "replace": "Replace",
+  "fullscreen": "Fullscreen",
+  "fullscreenNote": "Covers entire screen, no app bar or navigation",
+  "embedded": "Embedded",
+  "embeddedNote": "Inside app frame with header and navigation",
+  "slideDuration": "Slide duration",
+  "renamePage": "Rename page",
+  "landingPages": "Landing Pages",
+  "default_": "Default",
+  "selectCoupon": "Select Coupon",
+  "noCouponSales": "No coupon sales for these filters.",
+  "toDir": "To: {dir}",
+  "@toDir": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesOf": "Categories — {name}",
+  "@categoriesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nRows": "{n} rows",
+  "@nRows": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "editPage": "Edit {page}",
+  "@editPage": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "slideN": "Slide {n}",
+  "@slideN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "productFontSize": "Product font size: {n}",
+  "@productFontSize": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "priceFontSize": "Price font size: {n}",
+  "@priceFontSize": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "imageSizePct": "Image size: {n}%",
+  "@imageSizePct": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "columnsN": "Columns: {n}",
+  "@columnsN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "autoLabel": "Auto",
+  "navInvoices": "Invoices",
+  "invoiceNumber": "Invoice no.",
+  "searchInvoiceNumber": "Invoice number",
+  "issuedAt": "Issued",
+  "noInvoices": "No invoices found.",
+  "invoicesCount": "Invoices",
+  "openPdf": "Open PDF",
+  "openHtml": "Open invoice page",
+  "orderNo": "Order",
+  "soldByWeight": "Sold by weight",
+  "soldByWeightOn": "Quantities can be decimals, e.g. 0.750 kg",
+  "soldByWeightOff": "Sold in whole pieces only"
+}

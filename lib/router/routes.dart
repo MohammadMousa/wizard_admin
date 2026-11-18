@@ -1,0 +1,74 @@
+class Routes {
+  static const login           = '/login';
+  static const dashboard       = '/dashboard';
+  static const profile         = '/profile';
+  static const productsSales   = '/reports/products-sales';
+  static const orders          = '/reports/orders';
+  static const couponReport    = '/reports/coupons';
+
+  // Administration
+  static const stores          = '/stores';
+  static const storeEdit       = '/stores/edit';
+  static const warehouses      = '/warehouses';
+  static const accounts        = '/accounts';
+  static const accountEdit     = '/accounts/edit';
+  static const organizationProperties = '/organization/properties';
+  static const employees       = '/employees';
+  static const employeeEdit    = '/employees/edit';
+  static const roles           = '/roles';
+  static const roleEdit        = '/roles/edit';
+  static const devices         = '/devices';
+  static const deviceEdit      = '/devices/edit';
+  static const deviceLogs      = '/devices/logs';
+  static const deviceStatus    = '/devices/status';
+  static const register        = '/register';
+
+  // System (super-admin)
+  static const systemConfig    = '/system/config';
+  static const systemAudit     = '/system/audit';
+  static const organizations   = '/organizations';
+
+  // Catalog
+  static const products        = '/products';
+  static const missingProducts = '/products/missing';
+
+  // Marketing
+  static const advertisements  = '/advertisements';
+  static const landingPages    = '/landing-pages';
+  static const offers          = '/offers';
+  static const coupons         = '/coupons';
+  static const couponEdit      = '/coupons/edit';
+
+  // Reporting
+  static const charts          = '/reports/charts';
+
+  // Inventory
+  static const inventoryVisits    = '/reports/inventory-visits';
+  static const inventoryTransfers = '/reports/inventory-transfers';
+  static const inventoryReturns   = '/reports/inventory-returns';
+  static const inventoryStock     = '/reports/inventory-stock';
+  static const invoices = '/reports/invoices';
+  static const inventoryMovements = '/reports/inventory-movements';
+  static const inventoryAdjust    = '/inventory/adjustments';
+  static const stockTransfers     = '/inventory/stock-transfers';
+  static const stockTransferNew   = '/inventory/stock-transfers/new';
+  static const stockTransferView  = '/inventory/stock-transfers/view';
+  static const inventoryWastes    = '/reports/inventory-wastes';
+
+  // Global admin
+  static const paymentMethodsGlobal    = '/payment-methods/global';
+  static const paymentMethodEdit       = '/payment-methods/edit';
+  static const receiptInfoGlobal       = '/receipt-info/global';
+  static const resourceExplorerGlobal  = '/resources/global';
+
+  // Store-scoped (pushed with Store as argument)
+  static const categories      = '/store/categories';
+  static const categoryEdit    = '/category/edit';
+  static const productEdit     = '/product/edit';
+  static const paymentMethods  = '/payment-methods';
+  static const receiptInfoEdit = '/receipt-info/edit';
+  static const odooAdmin          = '/integrations/odoo';
+  static const integrationLogs    = '/integrations/logs';
+  static const resourceExplorer = '/resources';
+  static const landingEditor   = '/landing-editor';
+}
