@@ -12,7 +12,7 @@ import '../widgets/product_image.dart';
 import '../widgets/resource_picker_modal.dart';
 
 const _providers = ['CASH', 'REDIRECT', 'TERMINAL', 'SIMULATED', 'QR_LINK', 'PAYMENT_URL'];
-const _modes = ['NORMAL', 'KIOSK', 'SHOPPING'];
+const _modes = ['NORMAL', 'KIOSK', 'SHOPPING', 'POS'];
 
 class PaymentMethodEditScreen extends StatefulWidget {
   final AdminPaymentMethodView method;
