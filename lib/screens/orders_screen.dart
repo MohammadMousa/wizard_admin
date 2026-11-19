@@ -1090,7 +1090,18 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                           ),
                         ),
             ),
-            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l.close))],
+            actions: [
+              if (order?['status'] == 'PAID' && context.read<AuthState>().hasPermission('CREATE_RETURNS'))
+                TextButton.icon(
+                  icon: const Icon(Icons.assignment_return_outlined, size: 18),
+                  label: Text(context.l.crStart),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.of(context).pushNamed(Routes.customerReturnForm, arguments: orderId);
+                  },
+                ),
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l.close)),
+            ],
           );
         },
       ),

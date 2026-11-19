@@ -36,7 +36,7 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
   static final _dtFmt = DateFormat('yyyy-MM-dd HH:mm');
 
   // Filters
-  int? _branchId;
+  int? _locationId;
   String? _reason;
   int? _employeeId;
   int? _productId;
@@ -45,7 +45,7 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
 
   // Lookups
   List<Map<String, dynamic>> _reasons = [];
-  List<Map<String, dynamic>> _branches = [];
+  List<Map<String, dynamic>> _places = [];
   List<Employee> _employees = [];
   Map<int, Store> _storesById = {};
 
@@ -82,14 +82,14 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
     try {
       final r = await Future.wait([
         ApiClient().getWasteReasons(token),
-        ApiClient().getReportStores(token),
+        ApiClient().getInventoryLocations(token),
         ApiClient().getEmployees(token),
         ApiClient().getStoresForPicker(token),
       ]);
       if (!mounted) return;
       setState(() {
         _reasons = r[0] as List<Map<String, dynamic>>;
-        _branches = (r[1] as List).cast<Map<String, dynamic>>();
+        _places = (r[1] as List).cast<Map<String, dynamic>>();
         _employees = (r[2] as List).cast<Employee>();
         _storesById = {for (final s in (r[3] as List<Store>)) s.id: s};
       });
@@ -114,7 +114,7 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
     setState(() { _loading = true; _error = null; });
     try {
       final d = await ApiClient().getWastes(token,
-          branchId: _branchId, reason: _reason, employeeId: _employeeId, productId: _productId,
+          locationId: _locationId, reason: _reason, employeeId: _employeeId, productId: _productId,
           search: _searchCtrl.text.trim(), from: _from, to: _to, page: _page, size: _pageSize);
       if (!mounted) return;
       setState(() {
@@ -145,10 +145,17 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
     return code ?? '—';
   }
 
-  String _branchLabel(Map<String, dynamic> s) {
-    final id = (s['id'] as num?)?.toInt();
-    final dn = _storesById[id]?.displayName;
-    return dn?['en'] ?? dn?['ar'] ?? s['name']?.toString() ?? '';
+  String _placeLabel(Map<String, dynamic> p) =>
+      parseLocalizedName(p['display_name'], fallback: p['name']?.toString() ?? '') +
+      (p['kind'] == 'WAREHOUSE' ? '  (${context.l.warehouse})' : '');
+
+  /// The place of a waste row: the display name when known, else the raw name.
+  String _rowPlace(Map<String, dynamic> r) {
+    final id = (r['locationId'] as num?)?.toInt();
+    for (final p in _places) {
+      if ((p['location_id'] as num?)?.toInt() == id) return _placeLabel(p);
+    }
+    return '${r['locationName'] ?? r['branchName'] ?? '—'}';
   }
 
   String _employeeLabel(Employee e) {
@@ -200,7 +207,7 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
     setState(() => _exporting = true);
     try {
       final bytes = await ApiClient().exportWastes(token, format,
-          branchId: _branchId, reason: _reason, employeeId: _employeeId, productId: _productId,
+          locationId: _locationId, reason: _reason, employeeId: _employeeId, productId: _productId,
           search: _searchCtrl.text.trim(), from: _from, to: _to);
       final mime = format == 'xlsx'
           ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -222,7 +229,7 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
   Future<void> _record() async {
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => WasteRecordScreen(
-        branches: [for (final s in _branches) WasteChoice((s['id'] as num).toInt(), _branchLabel(s))],
+        places: [for (final p in _places.where((p) => p['active'] != false && p['active'] != 0)) WasteChoice((p['location_id'] as num).toInt(), _placeLabel(p))],
         reasons: [for (final r in _reasons) WasteChoice(r['code'].toString(), (r['nameEn'] ?? r['code']).toString())],
         employees: [for (final e in _employees) WasteChoice(e.id, _employeeLabel(e))],
       ),
@@ -345,9 +352,10 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
     return Padding(
       padding: EdgeInsets.fromLTRB(pagePad(context), 14, pagePad(context), 0),
       child: Wrap(spacing: 10, runSpacing: 10, children: [
-        card('Total quantity', fmtCount(_summary['totalQuantity']), sub: 'All reasons'),
+        card('Total quantity', fmtQty(_summary['totalQuantity']), sub: 'All reasons'),
+        if (_summary['totalCost'] != null) card(context.l.wasteTotalCost, fmtMoney(_summary['totalCost']), sub: 'All reasons'),
         for (final r in byReason)
-          card(_reasonLabel(r['reason']?.toString()), fmtCount(r['quantity']),
+          card(_reasonLabel(r['reason']?.toString()), fmtQty(r['quantity']),
               sub: '${fmtCount(r['wastes'])} ${((r['wastes'] as num?) ?? 0) == 1 ? 'waste' : 'wastes'}'),
       ]),
     );
@@ -358,14 +366,14 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
       padding: EdgeInsets.fromLTRB(pagePad(context), 14, pagePad(context), 12),
       child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         WizardFilterDropdown<int?>(
-          value: _branchId,
-          hint: context.l.allBranches,
+          value: _locationId,
+          hint: context.l.selectPlace,
           items: [
-            DropdownMenuItem(value: null, child: Text(context.l.allBranches)),
-            for (final s in _branches)
-              DropdownMenuItem(value: (s['id'] as num).toInt(), child: Text(_branchLabel(s))),
+            DropdownMenuItem(value: null, child: Text(context.l.selectPlace)),
+            for (final p in _places)
+              DropdownMenuItem(value: (p['location_id'] as num).toInt(), child: Text(_placeLabel(p))),
           ],
-          onChanged: (v) => _refilter(() => _branchId = v),
+          onChanged: (v) => _refilter(() => _locationId = v),
         ),
         WizardFilterDropdown<String?>(
           value: _reason,
@@ -428,7 +436,7 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
   Widget _table(ColorScheme scheme) {
     final from = _page * _pageSize + 1;
     final to = ((_page + 1) * _pageSize).clamp(0, _total);
-    const labels = ['ID', 'Date', 'Branch', 'Reason', 'Employee', 'Created by', 'Lines', 'Quantity'];
+    final labels = ['ID', 'Date', 'Place', 'Reason', 'Employee', 'Created by', 'Lines', 'Quantity'];
     return Container(
       margin: EdgeInsets.fromLTRB(pagePad(context), 0, pagePad(context), 24),
       decoration: BoxDecoration(
@@ -463,12 +471,12 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
                               DataRow(onSelectChanged: (_) => _openDetail(r), cells: [
                                 DataCell(Center(child: Text('#${r['id']}'))),
                                 DataCell(Center(child: Text(_dateOf(r['occurredAt'])))),
-                                DataCell(Center(child: Text('${r['branchName'] ?? '—'}'))),
+                                DataCell(Center(child: Text(_rowPlace(r)))),
                                 DataCell(Center(child: Text(_reasonLabel(r['reason']?.toString())))),
                                 DataCell(Center(child: Text('${r['employeeName'] ?? '—'}'))),
                                 DataCell(Center(child: Text('${r['createdByName'] ?? '—'}'))),
                                 DataCell(Center(child: Text(fmtCount(r['itemCount'])))),
-                                DataCell(Center(child: Text(fmtCount(r['quantity'])))),
+                                DataCell(Center(child: Text(fmtQty(r['quantity'])))),
                                 DataCell(TextButton.icon(
                                   icon: const Icon(Icons.visibility_outlined, size: 16),
                                   label: Text(context.l.view),
@@ -524,6 +532,7 @@ class _WasteDetailDialog extends StatelessWidget {
           ]),
         );
     final notes = waste['notes']?.toString() ?? '';
+    final hasCost = waste['totalCost'] != null;
     return AlertDialog(
       title: Text('Waste #${waste['id']}'),
       content: SizedBox(
@@ -531,12 +540,13 @@ class _WasteDetailDialog extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             kv('Date', dateText),
-            kv('Branch', '${waste['branchName'] ?? '—'}'),
+            kv('Place', '${waste['locationName'] ?? waste['branchName'] ?? '—'}'),
             kv('Reason', reason),
             kv('Employee', '${waste['employeeName'] ?? '—'}'),
             kv('Created by', '${waste['createdByName'] ?? '—'}'),
             kv('Created at', createdText),
             if (notes.isNotEmpty) kv('Notes', notes),
+            if (hasCost) kv(context.l.wasteTotalCost, fmtMoney(waste['totalCost'])),
             const SizedBox(height: 12),
             DataTable(
               columnSpacing: 16,
@@ -545,13 +555,17 @@ class _WasteDetailDialog extends StatelessWidget {
                 DataColumn(label: Text(context.l.barcode)),
                 DataColumn(label: Text(context.l.product)),
                 DataColumn(label: Text(context.l.qty), numeric: true),
+                if (hasCost) DataColumn(label: Text(context.l.poUnitCost), numeric: true),
+                if (hasCost) DataColumn(label: Text(context.l.poLineCost), numeric: true),
               ],
               rows: [
                 for (final i in items)
                   DataRow(cells: [
                     DataCell(Text('${i['barcode'] ?? '—'}')),
                     DataCell(Text('${i['nameEn'] ?? i['nameAr'] ?? '—'}')),
-                    DataCell(Text(fmtCount(i['quantity']))),
+                    DataCell(Text(fmtQty(i['quantity']))),
+                    if (hasCost) DataCell(Text(i['unitCost'] == null ? '—' : fmtMoney(i['unitCost']))),
+                    if (hasCost) DataCell(Text(i['lineCost'] == null ? '—' : fmtMoney(i['lineCost']))),
                   ]),
               ],
             ),

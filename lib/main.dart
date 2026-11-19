@@ -61,6 +61,20 @@ import 'screens/stores_screen.dart';
 import 'screens/warehouses_screen.dart';
 import 'screens/inventory_movements_screen.dart';
 import 'screens/invoices_screen.dart';
+import 'screens/goods_receipt_form_screen.dart';
+import 'screens/goods_receipts_screen.dart';
+import 'screens/supplier_return_form_screen.dart';
+import 'screens/supplier_returns_screen.dart';
+import 'screens/customer_return_form_screen.dart';
+import 'screens/customer_returns_screen.dart';
+import 'screens/stocktake_detail_screen.dart';
+import 'screens/stocktakes_screen.dart';
+import 'screens/product_costs_screen.dart';
+import 'screens/shifts_screen.dart';
+import 'screens/suppliers_screen.dart';
+import 'screens/purchase_orders_screen.dart';
+import 'screens/purchase_order_form_screen.dart';
+import 'screens/purchase_order_detail_screen.dart';
 import 'screens/inventory_adjust_screen.dart';
 import 'screens/stock_transfers_screen.dart';
 import 'screens/stock_transfer_new_screen.dart';
@@ -249,6 +263,68 @@ class WizardAdminApp extends StatelessWidget {
         case Routes.inventoryWastes:
           return MaterialPageRoute(
               builder: (_) => const InventoryWastesScreen(), settings: settings);
+
+        case Routes.purchaseOrders:
+          return MaterialPageRoute(
+              builder: (_) => const PurchaseOrdersScreen(), settings: settings);
+
+        case Routes.purchaseOrderForm:
+          final editId = settings.arguments as int?;
+          return MaterialPageRoute(
+              builder: (_) => PurchaseOrderFormScreen(orderId: editId), settings: settings);
+
+        case Routes.purchaseOrderView:
+          final orderId = settings.arguments as int;
+          return MaterialPageRoute(
+              builder: (_) => PurchaseOrderDetailScreen(orderId: orderId), settings: settings);
+
+        case Routes.goodsReceipts:
+          return MaterialPageRoute(
+              builder: (_) => const GoodsReceiptsScreen(), settings: settings);
+
+        case Routes.goodsReceiptForm:
+          final poId = settings.arguments as int?;
+          return MaterialPageRoute(
+              builder: (_) => GoodsReceiptFormScreen(purchaseOrderId: poId), settings: settings);
+
+        case Routes.supplierReturns:
+          return MaterialPageRoute(
+              builder: (_) => const SupplierReturnsScreen(), settings: settings);
+
+        case Routes.supplierReturnForm:
+          final receiptId = settings.arguments as int?;
+          return MaterialPageRoute(
+              builder: (_) => SupplierReturnFormScreen(goodsReceiptId: receiptId), settings: settings);
+
+        case Routes.stocktakes:
+          return MaterialPageRoute(
+              builder: (_) => const StocktakesScreen(), settings: settings);
+
+        case Routes.stocktakeView:
+          final stocktakeId = settings.arguments as int;
+          return MaterialPageRoute(
+              builder: (_) => StocktakeDetailScreen(stocktakeId: stocktakeId), settings: settings);
+
+        case Routes.productCosts:
+          return MaterialPageRoute(
+              builder: (_) => const ProductCostsScreen(), settings: settings);
+
+        case Routes.suppliers:
+          return MaterialPageRoute(
+              builder: (_) => const SuppliersScreen(), settings: settings);
+
+        case Routes.customerReturns:
+          return MaterialPageRoute(
+              builder: (_) => const CustomerReturnsScreen(), settings: settings);
+
+        case Routes.customerReturnForm:
+          final returnOrderId = settings.arguments as String;
+          return MaterialPageRoute(
+              builder: (_) => CustomerReturnFormScreen(orderId: returnOrderId), settings: settings);
+
+        case Routes.shifts:
+          return MaterialPageRoute(
+              builder: (_) => const ShiftsScreen(), settings: settings);
 
         case Routes.invoices:
           return MaterialPageRoute(

@@ -27,6 +27,7 @@ class _InventoryMovementsScreenState extends State<InventoryMovementsScreen> {
   static const _types = [
     'SALE', 'WASTE', 'VISIT_TRANSFER', 'VISIT_RETURN', 'OPENING', 'ADJUSTMENT',
     'TRANSFER_OUT', 'TRANSFER_IN', 'TRANSFER_SHORTAGE', 'TRANSFER_CANCEL',
+    'PURCHASE_RECEIPT', 'SUPPLIER_RETURN', 'CUSTOMER_RETURN',
   ];
   static final _dateFmt = DateFormat('yyyy-MM-dd');
   static final _dtFmt = DateFormat('yyyy-MM-dd HH:mm');
@@ -130,6 +131,9 @@ class _InventoryMovementsScreenState extends State<InventoryMovementsScreen> {
       'VISIT_RETURN' => l.moveVisitReturn,
       'OPENING' => l.moveOpening,
       'ADJUSTMENT' => l.moveAdjustment,
+      'PURCHASE_RECEIPT' => l.moveReceipt,
+      'SUPPLIER_RETURN' => l.moveSupplierReturn,
+      'CUSTOMER_RETURN' => l.moveCustomerReturn,
       'TRANSFER_OUT' => l.moveTransferOut,
       'TRANSFER_IN' => l.moveTransferIn,
       'TRANSFER_SHORTAGE' => l.moveTransferShortage,

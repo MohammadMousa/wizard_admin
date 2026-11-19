@@ -36,11 +36,11 @@ class _Line {
 
 /// Record one waste: branch, reason, date, optional employee/notes, product lines.
 class WasteRecordScreen extends StatefulWidget {
-  final List<WasteChoice> branches;
+  final List<WasteChoice> places;
   final List<WasteChoice> reasons;
   final List<WasteChoice> employees;
   const WasteRecordScreen({
-    super.key, required this.branches, required this.reasons, required this.employees,
+    super.key, required this.places, required this.reasons, required this.employees,
   });
 
   @override
@@ -48,7 +48,7 @@ class WasteRecordScreen extends StatefulWidget {
 }
 
 class _WasteRecordScreenState extends State<WasteRecordScreen> {
-  int? _branchId;
+  int? _placeId;
   String? _reason;
   int? _employeeId;
   DateTime _date = DateTime.now();
@@ -90,13 +90,13 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
 
   Future<void> _loadStock(int productId) async {
     final token = context.read<AuthState>().token;
-    final branch = _branchId;
+    final branch = _placeId;
     if (token == null || branch == null) return;
     try {
-      final d = await ApiClient().getInventoryStock(token, branchId: branch, productId: productId, size: 5);
+      final d = await ApiClient().getInventoryStock(token, scope: 'LOCATIONS', locationId: branch, productId: productId, size: 5);
       final items = (d['items'] as List? ?? []).cast<Map<String, dynamic>>();
       final q = items.isEmpty ? 0 : ((items.first['quantity'] as num?) ?? 0);
-      if (mounted && _branchId == branch) setState(() => _stock[productId] = q);
+      if (mounted && _placeId == branch) setState(() => _stock[productId] = q);
     } catch (_) {
       // Stock is only a hint; recording works without it.
     }
@@ -112,8 +112,9 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
     final existing = _lines.where((l) => l.productId == id);
     setState(() {
       if (existing.isNotEmpty) {
-        final q = int.tryParse(existing.first.qty.text) ?? 0;
-        existing.first.qty.text = '${q + qty}';
+        final q = double.tryParse(existing.first.qty.text) ?? 0;
+        final sum = q + qty;
+        existing.first.qty.text = sum == sum.roundToDouble() ? '${sum.toInt()}' : '$sum';
       } else {
         final bc = p['barcode'] ?? ((p['barcodes'] as List?)?.isNotEmpty == true ? (p['barcodes'] as List).first : null);
         _lines.add(_Line(id, parseLocalizedName(p['name']), bc?.toString())..qty.text = '$qty');
@@ -260,12 +261,14 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
   }
 
   String? _problem() {
-    if (_branchId == null) return 'Choose a branch.';
+    if (_placeId == null) return 'Choose a place.';
     if (_reason == null) return 'Choose a reason.';
     if (_lines.isEmpty) return 'Add at least one product.';
     for (final l in _lines) {
-      final q = int.tryParse(l.qty.text.trim());
-      if (q == null || q <= 0) return 'Quantity of "${l.name}" must be a whole number above 0.';
+      final t = l.qty.text.trim();
+      if (!RegExp(r'^\d+(\.\d{1,3})?$').hasMatch(t) || double.parse(t) <= 0) {
+        return 'Quantity of "${l.name}" must be above 0 (up to 3 decimals; whole numbers for items sold by piece).';
+      }
     }
     return null;
   }
@@ -279,9 +282,9 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
     setState(() => _saving = true);
     try {
       await ApiClient().createWaste(token, {
-        'branchId': _branchId,
+        'locationId': _placeId,
         'reason': _reason,
-        'items': [for (final l in _lines) {'productId': l.productId, 'quantity': int.parse(l.qty.text.trim())}],
+        'items': [for (final l in _lines) {'productId': l.productId, 'quantity': num.parse(l.qty.text.trim())}],
         'date': when.toUtc().toIso8601String(),
         if (_employeeId != null) 'employeeId': _employeeId,
         if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
@@ -334,8 +337,8 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
                 child: FormPageBody(children: [
                   const FormSectionLabel('WASTE'),
                   const SizedBox(height: 12),
-                  _labeled('Branch', _choiceDropdown<int>(_branchId ?? -1, 'Select branch', widget.branches, (v) {
-                    setState(() => _branchId = v == -1 ? null : v);
+                  _labeled('Place', _choiceDropdown<int>(_placeId ?? -1, 'Select place', widget.places, (v) {
+                    setState(() => _placeId = v == -1 ? null : v);
                     _reloadAllStock();
                   }, allowNone: false)),
                   _labeled('Reason', _choiceDropdown<String>(_reason ?? '', 'Select reason', widget.reasons,
@@ -407,7 +410,7 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
   }
 
   Widget _lineRow(_Line l, ColorScheme scheme) {
-    final q = int.tryParse(l.qty.text.trim()) ?? 0;
+    final q = double.tryParse(l.qty.text.trim()) ?? 0;
     final stock = _stock[l.productId];
     final over = stock != null && q > stock;
     return Container(
@@ -424,11 +427,11 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
             Text(l.name, style: const TextStyle(fontWeight: FontWeight.w600)),
             if (l.barcode != null)
               Text(l.barcode!, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
-            if (_branchId != null && stock != null)
+            if (_placeId != null && stock != null)
               Text(
                 over
-                    ? 'Only ${fmtCount(stock)} in stock — the stock will go below zero.'
-                    : 'In stock: ${fmtCount(stock)}',
+                    ? 'Only ${fmtQty(stock)} in stock — the stock will go below zero.'
+                    : 'In stock: ${fmtQty(stock)}',
                 style: TextStyle(fontSize: 12, color: over ? Colors.orange.shade800 : scheme.onSurfaceVariant),
               ),
           ]),
@@ -437,7 +440,7 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
           width: 90,
           child: TextField(
             controller: l.qty,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textAlign: TextAlign.center,
             decoration: const InputDecoration(isDense: true, hintText: 'Qty'),
             onChanged: (_) => setState(() {}),

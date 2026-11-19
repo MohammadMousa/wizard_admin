@@ -321,6 +321,20 @@ class _AdminSidebarState extends State<AdminSidebar> {
                   current: currentRoute,
                   indent: true,
                 ),
+                if (auth.hasPermission('VIEW_SHIFTS') || auth.hasPermission('MANAGE_SHIFTS') || auth.hasPermission('CASH_DRAWER')) _NavItem(
+                  icon: Icons.point_of_sale_outlined,
+                  label: l.navShifts,
+                  route: Routes.shifts,
+                  current: currentRoute,
+                  indent: true,
+                ),
+                if (auth.hasPermission('VIEW_ALL_ORDERS') || auth.hasPermission('CREATE_RETURNS') || auth.canViewReports) _NavItem(
+                  icon: Icons.assignment_return_outlined,
+                  label: l.navCustomerReturns,
+                  route: Routes.customerReturns,
+                  current: currentRoute,
+                  indent: true,
+                ),
                 if (auth.apiLevel >= 3 && auth.hasPermission('VIEW_COUPONS'))
                   _NavItem(
                     icon: Icons.confirmation_number_outlined,
@@ -375,6 +389,22 @@ class _AdminSidebarState extends State<AdminSidebar> {
                     icon: Icons.swap_horiz_outlined,
                     label: l.navStockTransfers,
                     route: Routes.stockTransfers,
+                    current: currentRoute,
+                    indent: true,
+                  ),
+                if (auth.hasPermission('VIEW_COSTS'))
+                  _NavItem(
+                    icon: Icons.price_change_outlined,
+                    label: l.navCosts,
+                    route: Routes.productCosts,
+                    current: currentRoute,
+                    indent: true,
+                  ),
+                if (auth.canViewInventoryReports || auth.hasPermission('MANAGE_INVENTORY'))
+                  _NavItem(
+                    icon: Icons.fact_check_outlined,
+                    label: l.navStocktakes,
+                    route: Routes.stocktakes,
                     current: currentRoute,
                     indent: true,
                   ),
@@ -464,6 +494,37 @@ class _AdminSidebarState extends State<AdminSidebar> {
                     indent: true,
                   ),
                 ]),
+                if (auth.hasPermission('VIEW_PURCHASING') || auth.hasPermission('MANAGE_SUPPLIERS'))
+                  _NavGroup(l.navPurchasing, Icons.shopping_cart_checkout_outlined, current: currentRoute, children: [
+                    _NavItem(
+                      icon: Icons.assignment_outlined,
+                      label: l.navPurchaseOrders,
+                      route: Routes.purchaseOrders,
+                      current: currentRoute,
+                      indent: true,
+                    ),
+                    _NavItem(
+                      icon: Icons.move_to_inbox_outlined,
+                      label: l.navGoodsReceipts,
+                      route: Routes.goodsReceipts,
+                      current: currentRoute,
+                      indent: true,
+                    ),
+                    _NavItem(
+                      icon: Icons.assignment_return_outlined,
+                      label: l.navSupplierReturns,
+                      route: Routes.supplierReturns,
+                      current: currentRoute,
+                      indent: true,
+                    ),
+                    _NavItem(
+                      icon: Icons.local_shipping_outlined,
+                      label: l.navSuppliers,
+                      route: Routes.suppliers,
+                      current: currentRoute,
+                      indent: true,
+                    ),
+                  ]),
                 _NavGroup(l.navAdministration, Icons.admin_panel_settings_outlined, current: currentRoute, children: [
                 if (auth.canManageSettings)
                   _NavItem(

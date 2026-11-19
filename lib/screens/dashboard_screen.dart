@@ -351,6 +351,19 @@ class _KpiRow extends StatelessWidget {
               value: fmtCount(kpis['totalOrders']),
               icon: Icons.shopping_bag_outlined,
             ),
+            // Refunds come from customer returns; older backends do not send them.
+            if (kpis['todayRefunds'] != null)
+              KpiCard(
+                label: context.l.todayRefunds,
+                value: 'SAR ${fmtMoney(kpis['todayRefunds'])}',
+                icon: Icons.assignment_return_outlined,
+              ),
+            if (kpis['todayNetRevenue'] != null)
+              KpiCard(
+                label: context.l.todayNetRevenue,
+                value: 'SAR ${fmtMoney(kpis['todayNetRevenue'])}',
+                icon: Icons.account_balance_wallet_outlined,
+              ),
           ];
           if (narrow) {
             return Column(children: cards.map((c) => Padding(

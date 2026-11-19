@@ -291,6 +291,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         DataCell(Text(fmtMoney(r['subtotal']))),
         DataCell(Text(fmtMoney(r['tax']))),
         DataCell(Text('${fmtMoney(r['total'])} $cur')),
+        DataCell(Text(((r['refunded'] as num?) ?? 0) > 0 ? '${fmtMoney(r['refunded'])} $cur' : '—')),
         DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(
               tooltip: l.openHtml,
@@ -347,6 +348,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                                   DataColumn(label: Text(l.subTotal, style: head), numeric: true),
                                   DataColumn(label: Text(l.vat, style: head), numeric: true),
                                   DataColumn(label: Text(l.total, style: head), numeric: true),
+                                  DataColumn(label: Text(l.refundedAmount, style: head), numeric: true),
                                   const DataColumn(label: Text('')),
                                 ],
                                 rows: rows,
