@@ -86,7 +86,7 @@ class _LandingEditorScreenState extends State<LandingEditorScreen> {
     if (secM != null) _slideSec = int.tryParse(secM.group(1)!) ?? _slideSec;
 
     // Parse display mode from meta tag
-    final modeM = RegExp(r'<meta name="waha-mode" content="([^"]+)"').firstMatch(html);
+    final modeM = RegExp(r'<meta name="display-mode" content="([^"]+)"').firstMatch(html);
     if (modeM != null) _fullscreen = modeM.group(1) == 'fullscreen';
 
     final slideRe = RegExp(r'<div class="slide" data-rid="(\d+)"[^>]*><img src="([^"]+)"');
@@ -138,7 +138,7 @@ class _LandingEditorScreenState extends State<LandingEditorScreen> {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<meta name="waha-mode" content="$mode">
+<meta name="display-mode" content="$mode">
 <title>Preview</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}

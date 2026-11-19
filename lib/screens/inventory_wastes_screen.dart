@@ -7,7 +7,6 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/employee.dart';
-import '../models/store.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
@@ -47,7 +46,6 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
   List<Map<String, dynamic>> _reasons = [];
   List<Map<String, dynamic>> _places = [];
   List<Employee> _employees = [];
-  Map<int, Store> _storesById = {};
 
   // Data
   List<Map<String, dynamic>> _items = [];
@@ -56,6 +54,9 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
   int _page = 0;
   bool _loading = true;
   bool _exporting = false;
+  bool _showReport = false;
+  String _groupBy = 'place';
+  List<Map<String, dynamic>> _reportRows = [];
   String? _error;
 
   // Local sort over the loaded page.
@@ -84,14 +85,12 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
         ApiClient().getWasteReasons(token),
         ApiClient().getInventoryLocations(token),
         ApiClient().getEmployees(token),
-        ApiClient().getStoresForPicker(token),
       ]);
       if (!mounted) return;
       setState(() {
         _reasons = r[0] as List<Map<String, dynamic>>;
         _places = (r[1] as List).cast<Map<String, dynamic>>();
         _employees = (r[2] as List).cast<Employee>();
-        _storesById = {for (final s in (r[3] as List<Store>)) s.id: s};
       });
       await _load();
     } on ApiException catch (e) {
@@ -117,6 +116,13 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
           locationId: _locationId, reason: _reason, employeeId: _employeeId, productId: _productId,
           search: _searchCtrl.text.trim(), from: _from, to: _to, page: _page, size: _pageSize);
       if (!mounted) return;
+      if (_showReport) {
+        final rep = await ApiClient().getWasteReport(token, _groupBy,
+            locationId: _locationId, reason: _reason, employeeId: _employeeId, productId: _productId,
+            from: _from, to: _to);
+        if (!mounted) return;
+        _reportRows = (rep['rows'] as List? ?? []).cast<Map<String, dynamic>>();
+      }
       setState(() {
         _items = (d['items'] as List? ?? []).cast<Map<String, dynamic>>();
         _summary = (d['summary'] as Map?)?.cast<String, dynamic>() ?? {};
@@ -277,12 +283,12 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
                       ]))
                     : LayoutBuilder(builder: (context, c) {
                         final narrow = MediaQuery.sizeOf(context).width < kNarrowWidth;
-                        final head = [_header(scheme), _summaryCards(scheme), _filters(scheme)];
+                        final head = [_header(scheme), _summaryCards(scheme), _filters(scheme), _viewBar(scheme)];
                         return narrow
-                            ? ListView(children: [...head, SizedBox(height: 560, child: _table(scheme))])
+                            ? ListView(children: [...head, SizedBox(height: 560, child: _showReport ? _reportTable(scheme) : _table(scheme))])
                             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 ...head,
-                                Expanded(child: _table(scheme)),
+                                Expanded(child: _showReport ? _reportTable(scheme) : _table(scheme)),
                               ]);
                       }),
           ),
@@ -357,6 +363,144 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
         for (final r in byReason)
           card(_reasonLabel(r['reason']?.toString()), fmtQty(r['quantity']),
               sub: '${fmtCount(r['wastes'])} ${((r['wastes'] as num?) ?? 0) == 1 ? 'waste' : 'wastes'}'),
+      ]),
+    );
+  }
+
+  Widget _viewBar(ColorScheme scheme) {
+    final l = context.l;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(pagePad(context), 0, pagePad(context), 12),
+      child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(value: false, label: Text(l.wasteViewList)),
+            ButtonSegment(value: true, label: Text(l.wasteViewReport)),
+          ],
+          selected: {_showReport},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) {
+            setState(() => _showReport = s.first);
+            _load();
+          },
+        ),
+        if (_showReport)
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'place', label: Text(l.wasteGroupPlace)),
+              ButtonSegment(value: 'reason', label: Text(l.wasteGroupReason)),
+              ButtonSegment(value: 'product', label: Text(l.wasteGroupProduct)),
+              ButtonSegment(value: 'day', label: Text(l.wasteGroupDay)),
+            ],
+            selected: {_groupBy},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) {
+              setState(() => _groupBy = s.first);
+              _load();
+            },
+          ),
+      ]),
+    );
+  }
+
+  String _groupLabel(Map<String, dynamic> r) {
+    switch (_groupBy) {
+      case 'place':
+        final id = int.tryParse('${r['key']}');
+        for (final p in _places) {
+          if ((p['location_id'] as num?)?.toInt() == id) return _placeLabel(p);
+        }
+        return '${r['label'] ?? '—'}' + (r['kind'] == 'WAREHOUSE' ? '  (${context.l.warehouse})' : '');
+      case 'reason':
+        return _reasonLabel(r['key']?.toString());
+      default:
+        return '${r['label'] ?? r['key'] ?? '—'}';
+    }
+  }
+
+  Widget _reportTable(ColorScheme scheme) {
+    final l = context.l;
+    final head = const TextStyle(fontWeight: FontWeight.w600);
+    final hasCost = _reportRows.any((r) => r['cost'] != null);
+    // Share of the loss: by money when costs are visible, else by quantity.
+    double metric(Map<String, dynamic> r) =>
+        ((hasCost ? r['cost'] : r['quantity']) as num?)?.toDouble() ?? 0;
+    final total = _reportRows.fold<double>(0, (a, r) => a + metric(r));
+    final uncosted = _reportRows.fold<int>(0, (a, r) => a + (((r['uncostedLines'] as num?) ?? 0).toInt()));
+    final groupHead = switch (_groupBy) {
+      'place' => l.place,
+      'reason' => l.crReason,
+      'product' => l.product,
+      _ => l.date,
+    };
+    return Container(
+      margin: EdgeInsets.fromLTRB(pagePad(context), 0, pagePad(context), 24),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_loading) const LinearProgressIndicator(),
+        Expanded(
+          child: _reportRows.isEmpty && !_loading
+              ? Center(child: Text(l.wasteNoReport))
+              : LayoutBuilder(
+                  builder: (_, c) => SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: c.maxWidth),
+                      child: SingleChildScrollView(
+                        child: DataTable(
+                          columnSpacing: 24,
+                          horizontalMargin: 20,
+                          columns: [
+                            DataColumn(label: Text(groupHead, style: head)),
+                            DataColumn(label: Text(l.wasteWastes, style: head), numeric: true),
+                            DataColumn(label: Text(l.quantity, style: head), numeric: true),
+                            if (hasCost) DataColumn(label: Text(l.wasteTotalCost, style: head), numeric: true),
+                            DataColumn(label: Text(l.wasteShare, style: head)),
+                          ],
+                          rows: [
+                            for (final r in _reportRows)
+                              DataRow(cells: [
+                                DataCell(Text(_groupLabel(r))),
+                                DataCell(Text(fmtCount(r['wastes']))),
+                                DataCell(Text(fmtQty(r['quantity']))),
+                                if (hasCost) DataCell(Text(fmtMoney(r['cost']))),
+                                DataCell(SizedBox(
+                                  width: 140,
+                                  child: Row(children: [
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: LinearProgressIndicator(
+                                          value: total <= 0 ? 0 : metric(r) / total,
+                                          minHeight: 8,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(total <= 0 ? '0%' : '${(metric(r) / total * 100).toStringAsFixed(0)}%',
+                                        style: const TextStyle(fontSize: 12)),
+                                  ]),
+                                )),
+                              ]),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+        if (hasCost && uncosted > 0) ...[
+          Divider(height: 1, color: scheme.outlineVariant),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text('${l.wasteUncosted}: ${fmtCount(uncosted)}',
+                style: TextStyle(fontSize: 12, color: scheme.outline)),
+          ),
+        ],
       ]),
     );
   }

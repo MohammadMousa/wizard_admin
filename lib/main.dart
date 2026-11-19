@@ -71,6 +71,10 @@ import 'screens/stocktake_detail_screen.dart';
 import 'screens/stocktakes_screen.dart';
 import 'screens/product_costs_screen.dart';
 import 'screens/shifts_screen.dart';
+import 'screens/payables_screen.dart';
+import 'screens/supplier_payment_form_screen.dart';
+import 'screens/supplier_payments_screen.dart';
+import 'screens/supplier_statement_screen.dart';
 import 'screens/suppliers_screen.dart';
 import 'screens/purchase_orders_screen.dart';
 import 'screens/purchase_order_form_screen.dart';
@@ -308,6 +312,24 @@ class WizardAdminApp extends StatelessWidget {
         case Routes.productCosts:
           return MaterialPageRoute(
               builder: (_) => const ProductCostsScreen(), settings: settings);
+
+        case Routes.payables:
+          return MaterialPageRoute(
+              builder: (_) => const PayablesScreen(), settings: settings);
+
+        case Routes.supplierPayments:
+          return MaterialPageRoute(
+              builder: (_) => const SupplierPaymentsScreen(), settings: settings);
+
+        case Routes.supplierPaymentForm:
+          final paySupplierId = settings.arguments as int?;
+          return MaterialPageRoute(
+              builder: (_) => SupplierPaymentFormScreen(supplierId: paySupplierId), settings: settings);
+
+        case Routes.supplierStatement:
+          final stmtSupplierId = settings.arguments as int;
+          return MaterialPageRoute(
+              builder: (_) => SupplierStatementScreen(supplierId: stmtSupplierId), settings: settings);
 
         case Routes.suppliers:
           return MaterialPageRoute(

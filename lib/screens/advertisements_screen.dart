@@ -207,7 +207,7 @@ class _AdvertisementsScreenState extends State<AdvertisementsScreen> {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<meta name="waha-mode" content="fullscreen">
+<meta name="display-mode" content="fullscreen">
 <title>Preview</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}

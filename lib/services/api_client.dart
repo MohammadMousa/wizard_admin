@@ -500,6 +500,22 @@ class ApiClient {
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 
+  /// groupBy: place | reason | product | day. Same filters as the list.
+  Future<Map<String, dynamic>> getWasteReport(
+    String token, String groupBy, {
+    int? locationId, String? reason, int? employeeId, int? productId,
+    String? from, String? to,
+  }) async {
+    final uri = _uri('/api/admin/inventory/wastes/report').replace(queryParameters: {
+      ..._wasteQuery(locationId: locationId, reason: reason, employeeId: employeeId,
+          productId: productId, from: from, to: to),
+      'groupBy': groupBy,
+    });
+    final resp = await _http.get(uri, headers: _headers(token: token));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   Future<Map<String, dynamic>> getWaste(String token, int id) async {
     final resp = await _http.get(_uri('/api/admin/inventory/wastes/$id'), headers: _headers(token: token));
     if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
@@ -972,6 +988,75 @@ class ApiClient {
     final resp = await _http.post(_uri('/api/admin/shifts/$id/close'),
         headers: _headers(token: token),
         body: jsonEncode({'countedCash': countedCash, if (note != null && note.isNotEmpty) 'note': note}));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // ── Supplier payments and payables ───────────────────────────────────────
+
+  Future<Map<String, dynamic>> getPayables(String token, {int? supplierId, bool includeSettled = false}) async {
+    final uri = _uri('/api/admin/payables').replace(queryParameters: {
+      if (supplierId != null) 'supplierId': '$supplierId',
+      if (includeSettled) 'includeSettled': 'true',
+    });
+    final resp = await _http.get(uri, headers: _headers(token: token));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<Map<String, dynamic>> getSupplierStatement(String token, int supplierId, {String? from, String? to}) async {
+    final uri = _uri('/api/admin/suppliers/$supplierId/statement').replace(queryParameters: {
+      if (from != null) 'from': from,
+      if (to != null) 'to': to,
+    });
+    final resp = await _http.get(uri, headers: _headers(token: token));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<Map<String, dynamic>> getSupplierPayments(String token, {
+    int? supplierId,
+    String? method,
+    String? status,
+    String? search,
+    String? from,
+    String? to,
+    int page = 0,
+    int size = 20,
+  }) async {
+    final uri = _uri('/api/admin/supplier-payments').replace(queryParameters: {
+      if (supplierId != null) 'supplierId': '$supplierId',
+      if (method != null) 'method': method,
+      if (status != null) 'status': status,
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (from != null) 'from': from,
+      if (to != null) 'to': to,
+      'page': '$page',
+      'size': '$size',
+    });
+    final resp = await _http.get(uri, headers: _headers(token: token));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<Map<String, dynamic>> getSupplierPayment(String token, int id) async {
+    final resp = await _http.get(_uri('/api/admin/supplier-payments/$id'), headers: _headers(token: token));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<Map<String, dynamic>> createSupplierPayment(String token, Map<String, dynamic> body) async {
+    final resp = await _http.post(_uri('/api/admin/supplier-payments'),
+        headers: _headers(token: token), body: jsonEncode(body));
+    if (resp.statusCode == 200 || resp.statusCode == 201) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<Map<String, dynamic>> voidSupplierPayment(String token, int id, String reason) async {
+    final resp = await _http.post(_uri('/api/admin/supplier-payments/$id/void'),
+        headers: _headers(token: token), body: jsonEncode({'reason': reason}));
     if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }

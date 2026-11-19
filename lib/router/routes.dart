@@ -53,6 +53,10 @@ class Routes {
   static const suppliers = '/purchasing/suppliers';
   static const goodsReceipts = '/purchasing/receipts';
   static const goodsReceiptForm = '/purchasing/receipts/new';
+  static const payables = '/purchasing/payables';
+  static const supplierPayments = '/purchasing/payments';
+  static const supplierPaymentForm = '/purchasing/payments/new';
+  static const supplierStatement = '/purchasing/statement';
   static const supplierReturns = '/purchasing/returns';
   static const supplierReturnForm = '/purchasing/returns/new';
   static const invoices = '/reports/invoices';

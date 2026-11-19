@@ -77,3 +77,17 @@ String customerReturnReasonLabel(BuildContext context, String? reason) {
     _ => reason ?? '—',
   };
 }
+
+const kPaymentMethods = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'CARD', 'OTHER'];
+
+String paymentMethodLabel(BuildContext context, String? m) {
+  final l = context.l;
+  return switch (m) {
+    'CASH' => l.payCash,
+    'BANK_TRANSFER' => l.payBank,
+    'CHEQUE' => l.payCheque,
+    'CARD' => l.payCard,
+    'OTHER' => l.payOther,
+    _ => m ?? '—',
+  };
+}

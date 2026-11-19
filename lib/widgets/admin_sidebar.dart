@@ -494,7 +494,7 @@ class _AdminSidebarState extends State<AdminSidebar> {
                     indent: true,
                   ),
                 ]),
-                if (auth.hasPermission('VIEW_PURCHASING') || auth.hasPermission('MANAGE_SUPPLIERS'))
+                if (auth.hasPermission('VIEW_PURCHASING') || auth.hasPermission('MANAGE_SUPPLIERS') || auth.hasPermission('VIEW_PAYABLES') || auth.hasPermission('MANAGE_PAYABLES'))
                   _NavGroup(l.navPurchasing, Icons.shopping_cart_checkout_outlined, current: currentRoute, children: [
                     _NavItem(
                       icon: Icons.assignment_outlined,
@@ -517,6 +517,22 @@ class _AdminSidebarState extends State<AdminSidebar> {
                       current: currentRoute,
                       indent: true,
                     ),
+                    if (auth.hasPermission('VIEW_PAYABLES') || auth.hasPermission('MANAGE_PAYABLES')) ...[
+                      _NavItem(
+                        icon: Icons.account_balance_outlined,
+                        label: l.navPayables,
+                        route: Routes.payables,
+                        current: currentRoute,
+                        indent: true,
+                      ),
+                      _NavItem(
+                        icon: Icons.payments_outlined,
+                        label: l.navSupplierPayments,
+                        route: Routes.supplierPayments,
+                        current: currentRoute,
+                        indent: true,
+                      ),
+                    ],
                     _NavItem(
                       icon: Icons.local_shipping_outlined,
                       label: l.navSuppliers,
