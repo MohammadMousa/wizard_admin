@@ -469,11 +469,22 @@ class _ReturnDetailDialogState extends State<_ReturnDetailDialog> {
     }
   }
 
-  void _openCreditNote() {
-    final url = _ret['creditNoteUrl']?.toString();
+  /// Opens a credit note link on the same server the admin talks to, even when
+  /// the server returned an absolute link built for another port.
+  void _openNote(String? url, {String? lang}) {
     if (url == null || url.isEmpty) return;
-    html.window.open(url.startsWith('http') ? url : '${AppConfig.apiBaseUrl}$url', '_blank');
+    final u = Uri.parse(url);
+    var path = u.hasAuthority ? u.path : url;
+    final query = u.hasAuthority ? u.query : '';
+    if (u.hasAuthority && query.isNotEmpty) path = '$path?$query';
+    if (lang != null) path += path.contains('?') ? '&lang=$lang' : '?lang=$lang';
+    html.window.open('${AppConfig.apiBaseUrl}$path', '_blank');
   }
+
+  void _openCreditNote() => _openNote(_ret['creditNoteUrl']?.toString());
+
+  void _openCreditNotePdf() =>
+      _openNote(_ret['creditNotePdfUrl']?.toString(), lang: Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'en');
 
   @override
   Widget build(BuildContext context) {
@@ -558,6 +569,12 @@ class _ReturnDetailDialogState extends State<_ReturnDetailDialog> {
           label: Text(l.crOpenCreditNote),
           onPressed: _openCreditNote,
         ),
+        if ((_ret['creditNotePdfUrl']?.toString() ?? '').isNotEmpty)
+          TextButton.icon(
+            icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+            label: Text(l.crOpenCreditNotePdf),
+            onPressed: _openCreditNotePdf,
+          ),
         TextButton(onPressed: () => Navigator.of(context).pop(_changed), child: Text(l.close)),
       ],
     );

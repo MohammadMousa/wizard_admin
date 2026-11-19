@@ -1323,5 +1323,6 @@
   "payNoEntries": "No entries in this period.",
   "payWeOwe": "Positive balance means we owe the supplier.",
   "payDate": "Date",
-  "payType": "Type"
+  "payType": "Type",
+  "crOpenCreditNotePdf": "Open PDF"
 }

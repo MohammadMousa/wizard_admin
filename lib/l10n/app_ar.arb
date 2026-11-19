@@ -986,5 +986,6 @@
   "payNoEntries": "لا توجد حركات في هذه الفترة.",
   "payWeOwe": "الرصيد الموجب يعني أننا مدينون للمورد.",
   "payDate": "التاريخ",
-  "payType": "النوع"
+  "payType": "النوع",
+  "crOpenCreditNotePdf": "فتح PDF"
 }
