@@ -77,6 +77,36 @@ class ApiClient {
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 
+  /// Config as the signed-in session sees it (`vatEnabled` is the string
+  /// "true"/"false" there; absent means true). [orgId] is for a super-admin
+  /// reading another company's values.
+  Future<Map<String, dynamic>> getOrgConfig(String token, {int? orgId}) async {
+    final resp = await _http.get(_uri('/api/config${orgId != null ? '?orgId=$orgId' : ''}'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// Public deployment info: `deploymentMode` (single_tenant | multi_tenant),
+  /// `setupRequired` (no company exists yet), and the company name when set.
+  Future<Map<String, dynamic>> getDeployment() async {
+    final resp = await _http.get(_uri('/api/public/deployment'), headers: _headers())
+        .timeout(const Duration(seconds: 8));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// First-run setup: creates the first company and its owner. Only works
+  /// while no company exists. [setupToken] is needed only if the server asks.
+  Future<void> firstRunSetup(String companyName, String username, String password,
+      {String? setupToken}) async {
+    final resp = await _http.post(_uri('/api/public/setup'),
+        headers: {..._headers(), if (setupToken != null && setupToken.isNotEmpty) 'X-Setup-Token': setupToken},
+        body: jsonEncode({'companyName': companyName, 'username': username, 'password': password}));
+    if (resp.statusCode == 200 || resp.statusCode == 201) return;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   // ── Auth ──────────────────────────────────────────────────────────────────
 
   /// Ends this token's session on the server. Best effort: a failure (offline,
@@ -1552,6 +1582,38 @@ class ApiClient {
   Future<void> deleteEmployee(int id, {required String token}) async {
     final resp = await _http.delete(_uri('/api/admin/employees/$id'), headers: _headers(token: token));
     if (resp.statusCode == 200) return;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// Creates a POS terminal on [storeId] plus its first activation code.
+  Future<ActivationCode> createTerminalActivation(int storeId, String? name,
+      {required String token}) async {
+    final resp = await _http.post(_uri('/api/admin/devices/activation-codes'),
+        headers: _headers(token: token),
+        body: jsonEncode({'storeId': storeId, if (name != null && name.isNotEmpty) 'name': name}));
+    if (resp.statusCode == 200 || resp.statusCode == 201) {
+      return ActivationCode.fromJson(jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>);
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// New code for an existing terminal. The old unused code stops working,
+  /// and this is also how a revoked terminal is brought back.
+  Future<ActivationCode> reissueActivationCode(int id, {required String token}) async {
+    final resp = await _http.post(_uri('/api/admin/devices/$id/activation-codes'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200 || resp.statusCode == 201) {
+      return ActivationCode.fromJson(
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>, deviceId: id);
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// Disables the terminal and ends its sessions.
+  Future<void> revokeDevice(int id, {required String token}) async {
+    final resp = await _http.post(_uri('/api/admin/devices/$id/revoke'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 204 || resp.statusCode == 200) return;
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 

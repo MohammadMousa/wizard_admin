@@ -48,6 +48,8 @@ import 'screens/products_sales_screen.dart';
 import 'screens/products_screen.dart';
 import 'screens/receipt_info_edit_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/setup_screen.dart';
+import 'state/deployment_state.dart';
 import 'screens/resource_explorer_screen.dart';
 import 'screens/charts_screen.dart';
 import 'screens/store_edit_screen.dart';
@@ -100,6 +102,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthState()),
+        ChangeNotifierProvider.value(value: DeploymentState.current),
         ChangeNotifierProvider.value(value: localeState),
       ],
       child: const WizardAdminApp(),
@@ -233,8 +236,17 @@ class WizardAdminApp extends StatelessWidget {
               builder: (_) => DeviceEditScreen(device: device), settings: settings);
 
         case Routes.register:
+          // A single-company install has no public signup.
+          if (DeploymentState.current.isSingleTenant) {
+            return MaterialPageRoute(
+                builder: (_) => const LoginScreen(), settings: settings);
+          }
           return MaterialPageRoute(
               builder: (_) => const RegisterScreen(), settings: settings);
+
+        case Routes.setup:
+          return MaterialPageRoute(
+              builder: (_) => const SetupScreen(), settings: settings);
 
         case Routes.orders:
           return MaterialPageRoute(
@@ -589,10 +601,13 @@ class _InitializerState extends State<_Initializer> {
 
   Future<void> _init() async {
     final auth = context.read<AuthState>();
+    await DeploymentState.current.load();
     await auth.init();
     if (!mounted) return;
     setState(() => _ready = true);
-    if (auth.isLoggedIn) {
+    if (!auth.isLoggedIn && DeploymentState.current.setupRequired) {
+      Navigator.of(context).pushReplacementNamed(Routes.setup);
+    } else if (auth.isLoggedIn) {
       Navigator.of(context).pushReplacementNamed(
           auth.needsOrganizationPick ? Routes.organizations : Routes.dashboard);
     } else {

@@ -21,6 +21,27 @@ class AuthState extends ChangeNotifier {
   /// level it needs instead of guessing from permissions.
   int get apiLevel => _apiLevel;
 
+  /// Whether the selected company charges VAT (`vatEnabled` from GET
+  /// /api/config). True when unknown or absent, so nothing is hidden by mistake.
+  bool _vatEnabled = true;
+  bool get vatEnabled => _vatEnabled;
+
+  /// Re-reads [vatEnabled] for the signed-in company (or the one a super-admin
+  /// acts as). Call after the VAT switch changes. Keeps the old value on failure.
+  Future<void> refreshVat() async {
+    final token = _token;
+    if (token == null) return;
+    try {
+      final cfg = await ApiClient().getOrgConfig(token, orgId: _acting?.id);
+      final v = cfg['vatEnabled']?.toString().toLowerCase();
+      final next = v != 'false';
+      if (next != _vatEnabled) {
+        _vatEnabled = next;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
   bool hasPermission(String permission) => _permissions.contains(permission);
 
   // ── Super-admin "acting as" organization (backend api level 3) ─────────────
@@ -119,6 +140,7 @@ class AuthState extends ChangeNotifier {
     _setActing(org);
     SharedPreferences.getInstance().then((p) => p.setInt('admin_acting_org', org.id));
     notifyListeners();
+    refreshVat();
   }
 
   void _setActing(Organization org) {
@@ -160,6 +182,7 @@ class AuthState extends ChangeNotifier {
       } catch (_) {}
     }
     await loadOrganizations();
+    await refreshVat();
     notifyListeners();
   }
 
@@ -199,6 +222,7 @@ class AuthState extends ChangeNotifier {
     await _loadApiLevel();
     if (_apiLevel > 0) await prefs.setInt('admin_permissions_level', _apiLevel);
     await loadOrganizations();
+    await refreshVat();
     notifyListeners();
   }
 
@@ -222,6 +246,7 @@ class AuthState extends ChangeNotifier {
     await _loadApiLevel();
     if (_apiLevel > 0) await prefs.setInt('admin_permissions_level', _apiLevel);
     await loadOrganizations();
+    await refreshVat();
     notifyListeners();
   }
 
@@ -246,6 +271,7 @@ class AuthState extends ChangeNotifier {
     _organizations = const [];
     _avatarResourceId = null;
     _avatarLoaded = false;
+    _vatEnabled = true;
     _clearActing();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('admin_token');

@@ -735,7 +735,7 @@ class _ProductCard extends StatelessWidget {
                       ),
                       // The list shows the price with VAT unless the organization
                       // turned that off, in which case it differs from priceWithVat.
-                      if (product['priceWithVat'] != null) ...[
+                      if (product['priceWithVat'] != null && context.watch<AuthState>().vatEnabled) ...[
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),

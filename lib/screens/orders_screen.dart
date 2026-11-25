@@ -45,6 +45,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   // Sort
   int  _sortCol = 0;
   Set<String> _hidden = {'sub', 'vat', 'synced'};
+  bool get _vatOn => context.read<AuthState>().vatEnabled;
   static const _hiddenPrefKey = 'orders_hidden_columns';
   bool _sortAsc = false;
 
@@ -254,7 +255,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         final data  = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
         final rows  = (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
         final lines = [
-          '#ID,DID,Branch,Terminal,Payment Ref,Date,Sub-Total,VAT,Total,Currency,Payment Type,Status,Synced',
+          '#ID,DID,Branch,Terminal,Payment Ref,Date,Sub-Total,${_vatOn ? 'VAT,' : ''}Total,Currency,Payment Type,Status,Synced',
           ...rows.map((r) => [
             r['display_id'] == null ? '' : '${r['display_id']}',
             r['order_reference'] ?? '',
@@ -263,7 +264,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             r['ref'] ?? '',
             _dtFmt.format(DateTime.parse(r['created_at'].toString())),
             r['subtotal_amount'] ?? 0,
-            r['tax_amount'] ?? 0,
+            if (_vatOn) r['tax_amount'] ?? 0,
             r['total_amount'] ?? 0,
             r['currency'] ?? '',
             r['payment_type'] ?? '',
@@ -312,7 +313,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       if (resp.statusCode != 200 || !mounted) return;
       final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
       final rows = (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
-      final headers = ['#ID', 'DID', 'Branch', 'Terminal', 'Payment Ref', 'Date', 'Sub-Total', 'VAT', 'Total', 'Payment', 'Status', 'Synced'];
+      final headers = ['#ID', 'DID', 'Branch', 'Terminal', 'Payment Ref', 'Date', 'Sub-Total', if (_vatOn) 'VAT', 'Total', 'Payment', 'Status', 'Synced'];
       final rowsHtml = rows.map((r) {
         final dt = r['created_at'] != null
             ? _dtFmt.format(DateTime.parse(r['created_at'].toString()).toLocal()) : '—';
@@ -324,7 +325,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             '<td>${r['ref'] ?? '—'}</td>'
             '<td>$dt</td>'
             '<td>${_fmtNum(r['subtotal_amount'])}</td>'
-            '<td>${_fmtNum(r['tax_amount'])}</td>'
+            '${_vatOn ? '<td>${_fmtNum(r['tax_amount'])}</td>' : ''}'
             '<td>${_fmtNum(r['total_amount'])}</td>'
             '<td>${r['payment_type'] ?? '—'}</td>'
             '<td>${r['status'] ?? ''}</td>'
@@ -689,13 +690,14 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
   }
 
   Widget _buildSummaryPanel(ColorScheme scheme) {
+    context.watch<AuthState>();
     final s = _summary ?? {};
     if (MediaQuery.sizeOf(context).width < kNarrowWidth) {
       // Phones: the four totals in a 2 x 2 grid.
       final tiles = [
         (Icons.receipt_long_outlined, '${s['total_orders'] ?? 0}', 'Number of orders'),
         (Icons.attach_money_outlined, _fmtNum(s['sub_total']), 'Sub-Total'),
-        (Icons.percent_outlined, _fmtNum(s['vat']), 'VAT'),
+        if (_vatOn) (Icons.percent_outlined, _fmtNum(s['vat']), 'VAT'),
         (Icons.paid_outlined, _fmtNum(s['total']), 'Total'),
       ];
       return Container(
@@ -735,7 +737,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
           const SizedBox(width: 24),
           _SumTile(Icons.receipt_long_outlined, '${s['total_orders'] ?? 0}', 'Number of orders'),
           _SumTile(Icons.attach_money_outlined,  _fmtNum(s['sub_total']),    'Sub-Total'),
-          _SumTile(Icons.percent_outlined,       _fmtNum(s['vat']),          'VAT'),
+          if (_vatOn) _SumTile(Icons.percent_outlined,       _fmtNum(s['vat']),          'VAT'),
           _SumTile(Icons.paid_outlined,          _fmtNum(s['total']),        'Total'),
         ],
       ),
@@ -781,6 +783,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (final c in _allCols)
+                    if (c.id != 'vat' || _vatOn)
                     CheckboxListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
@@ -817,12 +820,13 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
   }
 
   Widget _buildTableArea(ColorScheme scheme) {
+    context.watch<AuthState>();
     final from = _page * _pageSize + 1;
     final to   = ((_page + 1) * _pageSize).clamp(0, _totalCount);
 
     final visible = [
       for (var i = 0; i < _allCols.length; i++)
-        if (_allCols[i].fixed || !_hidden.contains(_allCols[i].id)) i,
+        if (_allCols[i].fixed || (!_hidden.contains(_allCols[i].id) && (_allCols[i].id != 'vat' || _vatOn))) i,
     ];
 
     final narrow = MediaQuery.sizeOf(context).width < kNarrowWidth;
@@ -1025,6 +1029,8 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
             return (shown - ((net as num) + (tax as num))).abs() < 0.01;
           });
           final vatNote = withVat ? 'incl. VAT' : 'excl. VAT';
+          // An old invoice made while the company charged VAT keeps its tax.
+          final showTax = _vatOn || taxRate > 0;
           final currency = (order?['currency'] as String?)?.toUpperCase() ?? '';
           final dialogWidth = (MediaQuery.of(context).size.width * 0.7).clamp(500.0, 900.0);
           return AlertDialog(
@@ -1058,9 +1064,9 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                               DataColumn(label: Text(context.l.description)),
                               DataColumn(label: Text(context.l.barcode)),
                               DataColumn(numeric: true, label: Text(context.l.qty)),
-                              DataColumn(numeric: true, label: Text('Unit Price ($vatNote)')),
-                              DataColumn(numeric: true, label: Text(context.l.tax)),
-                              DataColumn(numeric: true, label: Text(context.l.totalInclVat)),
+                              DataColumn(numeric: true, label: Text(showTax ? 'Unit Price ($vatNote)' : 'Unit Price')),
+                              if (showTax) DataColumn(numeric: true, label: Text(context.l.tax)),
+                              DataColumn(numeric: true, label: Text(showTax ? context.l.totalInclVat : context.l.total)),
                             ],
                             rows: items.map((item) {
                               final name = item['name'];
@@ -1082,7 +1088,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                                 DataCell(SizedBox(width: 110, child: Text('${item['barcode'] ?? ''}', overflow: TextOverflow.ellipsis, maxLines: 1))),
                                 DataCell(Text(fmtQty(item['quantity']))),
                                 DataCell(Text('${fmtMoney(item['unitPrice'])} $currency')),
-                                DataCell(Text('${fmtMoney(tax)} $currency')),
+                                if (showTax) DataCell(Text('${fmtMoney(tax)} $currency')),
                                 DataCell(Text('${fmtMoney(total)} $currency')),
                               ]);
                             }).toList(),

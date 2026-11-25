@@ -15,6 +15,12 @@ class Device {
   final DateTime? lastPushAt;
   final int? pendingOrders;
   final int? failedOrders;
+  /// POS terminals: active | not_activated | disabled | revoked (null on older servers).
+  final String? status;
+  final DateTime? lastSeenAt;
+  final String? appVersion;
+  /// True when a cashier's sign-in created this terminal (no admin code).
+  final bool selfRegistered;
 
   bool get isLocked => lockedUntil != null && lockedUntil!.isAfter(DateTime.now().toUtc());
 
@@ -35,6 +41,10 @@ class Device {
     this.lastPushAt,
     this.pendingOrders,
     this.failedOrders,
+    this.status,
+    this.lastSeenAt,
+    this.appVersion,
+    this.selfRegistered = false,
   });
 
   factory Device.fromJson(Map<String, dynamic> j) => Device(
@@ -56,7 +66,33 @@ class Device {
         lastPushAt: DateTime.tryParse(j['lastPushAt']?.toString() ?? ''),
         pendingOrders: (j['pendingOrders'] as num?)?.toInt(),
         failedOrders: (j['failedOrders'] as num?)?.toInt(),
+        status: j['status'] as String?,
+        lastSeenAt: DateTime.tryParse(j['lastSeenAt']?.toString() ?? ''),
+        appVersion: j['appVersion'] as String?,
+        selfRegistered: j['selfRegistered'] == true,
       );
 
   String get displayName => (name != null && name!.isNotEmpty) ? name! : username;
+}
+
+/// One-time terminal activation code. The server shows it once (stored hashed).
+class ActivationCode {
+  final int deviceId;
+  final String code;
+  final DateTime expiresAt;
+  final String qrPayload;
+
+  const ActivationCode({
+    required this.deviceId,
+    required this.code,
+    required this.expiresAt,
+    required this.qrPayload,
+  });
+
+  factory ActivationCode.fromJson(Map<String, dynamic> j, {int? deviceId}) => ActivationCode(
+        deviceId: (j['deviceId'] as num?)?.toInt() ?? deviceId ?? 0,
+        code: j['code'] as String,
+        expiresAt: DateTime.parse(j['expiresAt'] as String),
+        qrPayload: j['qrPayload'] as String? ?? j['code'] as String,
+      );
 }

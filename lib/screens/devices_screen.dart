@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/device.dart';
+import '../models/store.dart';
+import '../widgets/activation_code_dialog.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
@@ -102,6 +104,71 @@ class _DevicesScreenState extends State<DevicesScreen> {
     }
   }
 
+  Future<void> _addPosTerminal() async {
+    final token = context.read<AuthState>().token;
+    if (token == null) return;
+    try {
+      final stores = await ApiClient().getAdminStores(token);
+      if (!mounted) return;
+      final pick = await showDialog<({Store store, String name})>(
+          context: context, builder: (_) => _AddTerminalDialog(stores: stores));
+      if (pick == null || !mounted) return;
+      final code = await ApiClient().createTerminalActivation(pick.store.id, pick.name, token: token);
+      if (!mounted) return;
+      _load();
+      await showActivationCodeDialog(context,
+          code: code,
+          terminalName: pick.name.isEmpty ? pick.store.name : pick.name,
+          reissue: () => ApiClient().reissueActivationCode(code.deviceId, token: token));
+      if (mounted) _load();
+    } on ApiException catch (err) {
+      if (mounted) showErrorDialog(context, err.message);
+    }
+  }
+
+  Future<void> _reissue(Device d) async {
+    final token = context.read<AuthState>().token;
+    if (token == null) return;
+    try {
+      final code = await ApiClient().reissueActivationCode(d.id, token: token);
+      if (!mounted) return;
+      await showActivationCodeDialog(context,
+          code: code,
+          terminalName: d.displayName,
+          reissue: () => ApiClient().reissueActivationCode(d.id, token: token));
+      if (mounted) _load();
+    } on ApiException catch (err) {
+      if (mounted) showErrorDialog(context, err.message);
+    }
+  }
+
+  Future<void> _revoke(Device d) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(context.l.revokeTerminalQ),
+        content: Text(context.l.revokeTerminalBody(d.displayName)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l.cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(context.l.revokeAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final token = context.read<AuthState>().token;
+    if (token == null) return;
+    try {
+      await ApiClient().revokeDevice(d.id, token: token);
+      _load();
+    } on ApiException catch (err) {
+      if (mounted) showErrorDialog(context, err.message);
+    }
+  }
+
   Future<void> _showSessions(Device d) async {
     await showDialog<void>(context: context, builder: (_) => _DeviceSessionsDialog(device: d));
   }
@@ -157,6 +224,12 @@ class _DevicesScreenState extends State<DevicesScreen> {
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const Spacer(),
                       FilledButton.icon(
+                        icon: const Icon(Icons.qr_code_2, size: 18),
+                        label: Text(context.l.addPosTerminal),
+                        onPressed: _addPosTerminal,
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
                         icon: const Icon(Icons.add_to_queue_outlined, size: 18),
                         label: Text(context.l.newTerminal),
                         onPressed: () => Navigator.of(context)
@@ -191,6 +264,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
                                       onSessions: () => _showSessions(_devices![i]),
                                       onSignOut: () => _signOut(_devices![i]),
                                       onDelete: () => _delete(_devices![i]),
+                                      onReissue: () => _reissue(_devices![i]),
+                                      onRevoke: () => _revoke(_devices![i]),
                                       )
                                   ),
                                 ),
@@ -212,6 +287,8 @@ class _DeviceCard extends StatelessWidget {
   final VoidCallback onSessions;
   final VoidCallback onSignOut;
   final VoidCallback onDelete;
+  final VoidCallback onReissue;
+  final VoidCallback onRevoke;
 
   const _DeviceCard({
     required this.device,
@@ -221,6 +298,8 @@ class _DeviceCard extends StatelessWidget {
     required this.onSessions,
     required this.onSignOut,
     required this.onDelete,
+    required this.onReissue,
+    required this.onRevoke,
   });
 
   @override
@@ -245,9 +324,11 @@ class _DeviceCard extends StatelessWidget {
                     _Badge(d.deviceType, Colors.deepPurple),
                     if (d.deviceNo != null)
                       _Badge('Device ${d.deviceNo.toString().padLeft(2, '0')}', Colors.teal),
-                    if (!d.enabled) ...[
-                        _Badge('Disabled', Colors.grey),
-                    ],
+                    if (d.selfRegistered) _Badge(context.l.selfRegistered, Colors.blue),
+                    if (d.status != null)
+                      _statusBadge(context, d.status!)
+                    else if (!d.enabled)
+                      _Badge('Disabled', Colors.grey),
                     if (d.isLocked) ...[
                         _Badge(
                           'Locked until ${DateFormat('h:mm a').format(d.lockedUntil!.toLocal())}',
@@ -265,6 +346,19 @@ class _DeviceCard extends StatelessWidget {
                     if (d.deviceKey != null)
                       Text(context.l.keyLabel('${d.deviceKey}'), style: TextStyle(fontSize: 11, color: scheme.outline)),
                   ]),
+                  if (d.status != null) ...[
+                    const SizedBox(height: 4),
+                    Wrap(spacing: 12, children: [
+                      Text(
+                          d.lastSeenAt == null
+                              ? context.l.neverSeen
+                              : context.l.lastSeenAt(_syncFmt.format(d.lastSeenAt!.toLocal())),
+                          style: TextStyle(fontSize: 11, color: scheme.outline)),
+                      if (d.appVersion != null)
+                        Text(context.l.appVersionLabel(d.appVersion!),
+                            style: TextStyle(fontSize: 11, color: scheme.outline)),
+                    ]),
+                  ],
                   if (d.lastPullAt != null || d.lastPushAt != null || d.pendingOrders != null || d.failedOrders != null) ...[
                     const SizedBox(height: 4),
                     Wrap(spacing: 12, children: [
@@ -297,9 +391,16 @@ class _DeviceCard extends StatelessWidget {
                 if (v == 'sessions') onSessions();
                 if (v == 'signOut') onSignOut();
                 if (v == 'delete') onDelete();
+                if (v == 'reissue') onReissue();
+                if (v == 'revoke') onRevoke();
               },
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'edit', child: Text(context.l.edit)),
+                if (d.status != null) ...[
+                  PopupMenuItem(value: 'reissue', child: Text(context.l.reissueCode)),
+                  if (d.status != 'revoked')
+                    PopupMenuItem(value: 'revoke', child: Text(context.l.revokeAction)),
+                ],
                 PopupMenuItem(value: 'toggle', child: Text(d.enabled ? 'Disable' : 'Enable')),
                 PopupMenuItem(value: 'resetPin', child: Text(context.l.resetPin)),
                 PopupMenuItem(value: 'sessions', child: Text(context.l.sessions)),
@@ -580,6 +681,73 @@ class _DeviceSessionsDialogState extends State<_DeviceSessionsDialog> {
           label: Text(context.l.signOutAll),
         ),
         FilledButton(onPressed: () => Navigator.pop(context), child: Text(context.l.close)),
+      ],
+    );
+  }
+}
+
+Widget _statusBadge(BuildContext context, String status) {
+  final l = context.l;
+  switch (status) {
+    case 'active':
+      return _Badge(l.statusActive, Colors.green);
+    case 'not_activated':
+      return _Badge(l.statusNotActivated, Colors.orange);
+    case 'revoked':
+      return _Badge(l.statusRevoked, Colors.red);
+    default:
+      return _Badge(l.statusDisabled, Colors.grey);
+  }
+}
+
+class _AddTerminalDialog extends StatefulWidget {
+  final List<Store> stores;
+  const _AddTerminalDialog({required this.stores});
+
+  @override
+  State<_AddTerminalDialog> createState() => _AddTerminalDialogState();
+}
+
+class _AddTerminalDialogState extends State<_AddTerminalDialog> {
+  late Store? _store = widget.stores.length == 1 ? widget.stores.first : null;
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l.addPosTerminal),
+      content: SizedBox(
+        width: 340,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<Store>(
+            initialValue: _store,
+            decoration: InputDecoration(labelText: context.l.branch),
+            items: [
+              for (final s in widget.stores) DropdownMenuItem(value: s, child: Text(s.name)),
+            ],
+            onChanged: (v) => setState(() => _store = v),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _name,
+            decoration: InputDecoration(labelText: context.l.terminalName),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+        FilledButton(
+          onPressed: _store == null
+              ? null
+              : () => Navigator.pop(context, (store: _store!, name: _name.text.trim())),
+          child: Text(context.l.next),
+        ),
       ],
     );
   }

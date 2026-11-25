@@ -191,12 +191,53 @@ class _OrganizationPropertiesScreenState extends State<OrganizationPropertiesScr
     if (ok != true || !mounted) return;
     try {
       await ApiClient().putOrganizationProperties(token, {'tax_registered': registered.toString()});
+      if (!mounted) return;
+      await context.read<AuthState>().refreshVat();
       if (mounted) _load();
     } on ApiException catch (e) {
       if (mounted) await showErrorDialog(context, e.message);
     } catch (e) {
       if (mounted) await showErrorDialog(context, 'Save failed: $e');
     }
+  }
+
+  /// Cashier self-registration of POS terminals. Unset means on (server default).
+  bool get _selfRegistration {
+    final row = _items.where((i) => i['key'] == 'pos_self_registration').firstOrNull;
+    return row == null || row['value'].toString().toLowerCase() != 'false';
+  }
+
+  Future<void> _setSelfRegistration(bool on) async {
+    final token = _token;
+    if (token == null) return;
+    try {
+      await ApiClient().putOrganizationProperties(token, {'pos_self_registration': on.toString()});
+      if (mounted) _load();
+    } on ApiException catch (e) {
+      if (mounted) await showErrorDialog(context, e.message);
+    } catch (e) {
+      if (mounted) await showErrorDialog(context, 'Save failed: $e');
+    }
+  }
+
+  Widget _posCard(ColorScheme scheme) {
+    final on = _selfRegistration;
+    return FramedCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.l.navPosTerminals, style: TextStyle(fontSize: 12, color: scheme.outline)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l.posSelfRegistration,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            subtitle: Text(on ? context.l.posSelfRegistrationOn : context.l.posSelfRegistrationOff),
+            value: on,
+            onChanged: _setSelfRegistration,
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _taxCard(ColorScheme scheme) {
@@ -261,8 +302,9 @@ class _OrganizationPropertiesScreenState extends State<OrganizationPropertiesScr
       row(context.l.name, '${info['name'] ?? '—'}', 'name'),
       row(context.l.slug, '${info['slug'] ?? '—'}', 'slug'),
       row(context.l.currency, '${info['currency'] ?? '—'}', 'currency'),
-      row(context.l.vatRate, vatLabel, 'vatRate'),
+      if (context.watch<AuthState>().vatEnabled) row(context.l.vatRate, vatLabel, 'vatRate'),
       _taxCard(scheme),
+      _posCard(scheme),
     ];
   }
 

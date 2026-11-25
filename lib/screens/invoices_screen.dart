@@ -253,7 +253,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                     child: Wrap(spacing: 24, runSpacing: 4, children: [
                       Text('${l.invoicesCount}: ${fmtCount(_summary!['invoices'])}'),
                       Text('${l.subTotal}: ${fmtMoney(_summary!['sub_total'])}'),
-                      Text('${l.vat}: ${fmtMoney(_summary!['vat'])}'),
+                      if (context.watch<AuthState>().vatEnabled) Text('${l.vat}: ${fmtMoney(_summary!['vat'])}'),
                       Text('${l.total}: ${fmtMoney(_summary!['total'])}',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                     ]),
@@ -289,7 +289,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         DataCell(Text('${r['cashierName'] ?? '—'}')),
         DataCell(Text('${r['paymentMethod'] ?? '—'}')),
         DataCell(Text(fmtMoney(r['subtotal']))),
-        DataCell(Text(fmtMoney(r['tax']))),
+        if (context.watch<AuthState>().vatEnabled) DataCell(Text(fmtMoney(r['tax']))),
         DataCell(Text('${fmtMoney(r['total'])} $cur')),
         DataCell(Text(((r['refunded'] as num?) ?? 0) > 0 ? '${fmtMoney(r['refunded'])} $cur' : '—')),
         DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
@@ -346,7 +346,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                                   DataColumn(label: Text(l.cashier, style: head)),
                                   DataColumn(label: Text(l.paymentType, style: head)),
                                   DataColumn(label: Text(l.subTotal, style: head), numeric: true),
-                                  DataColumn(label: Text(l.vat, style: head), numeric: true),
+                                  if (context.watch<AuthState>().vatEnabled) DataColumn(label: Text(l.vat, style: head), numeric: true),
                                   DataColumn(label: Text(l.total, style: head), numeric: true),
                                   DataColumn(label: Text(l.refundedAmount, style: head), numeric: true),
                                   const DataColumn(label: Text('')),

@@ -22,6 +22,7 @@ class Routes {
   static const deviceLogs      = '/devices/logs';
   static const deviceStatus    = '/devices/status';
   static const register        = '/register';
+  static const setup           = '/setup';
 
   // System (super-admin)
   static const systemConfig    = '/system/config';

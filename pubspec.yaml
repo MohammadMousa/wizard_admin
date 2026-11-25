@@ -23,6 +23,9 @@ dependencies:
   package_info_plus: ^9.0.1
   archive: ^4.6.0
   xml: ^7.0.1
+  qr_flutter: ^4.1.0
+  printing: ^5.13.0
+  pdf: ^3.11.0
 
 dev_dependencies:
   flutter_test:

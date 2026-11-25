@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
+import '../state/deployment_state.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -133,6 +134,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               ?.copyWith(fontWeight: FontWeight.w700)),
                     ],
                   ),
+                  if (context.watch<DeploymentState>().companyName != null) ...[
+                    const SizedBox(height: 12),
+                    Text(context.watch<DeploymentState>().companyName!,
+                        style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                  ],
                   const SizedBox(height: 32),
                   TextField(
                     controller: _username,

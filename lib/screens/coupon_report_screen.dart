@@ -296,7 +296,7 @@ class _CouponReportScreenState extends State<CouponReportScreen> {
       final tiles = [
         ('Number of orders', fmtCount(_summary['orders']), Icons.grid_view_outlined),
         ('Sub-total', fmtMoney(_summary['subTotal']), Icons.attach_money),
-        ('VAT', fmtMoney(_summary['vat']), Icons.percent),
+        if (context.watch<AuthState>().vatEnabled) ('VAT', fmtMoney(_summary['vat']), Icons.percent),
         ('Total', fmtMoney(_summary['total']), Icons.payments_outlined),
         ('Coupon discount', fmtMoney(_summary['discount']), Icons.sell_outlined),
       ];
@@ -322,8 +322,10 @@ class _CouponReportScreenState extends State<CouponReportScreen> {
           const SizedBox(width: 12),
           card('Sub-total', fmtMoney(_summary['subTotal']), Icons.attach_money),
           const SizedBox(width: 12),
-          card('VAT', fmtMoney(_summary['vat']), Icons.percent),
-          const SizedBox(width: 12),
+          if (context.watch<AuthState>().vatEnabled) ...[
+            card('VAT', fmtMoney(_summary['vat']), Icons.percent),
+            const SizedBox(width: 12),
+          ],
           card('Total', fmtMoney(_summary['total']), Icons.payments_outlined),
           const SizedBox(width: 12),
           card('Coupon discount', fmtMoney(_summary['discount']), Icons.sell_outlined),
@@ -393,7 +395,7 @@ class _CouponReportScreenState extends State<CouponReportScreen> {
 
     final money = <_Col>[
       _Col('Sub total', 'subTotal', (r) => fmtMoney(r['subTotal']), numeric: true),
-      _Col('VAT', 'vat', (r) => fmtMoney(r['vat']), numeric: true),
+      if (context.watch<AuthState>().vatEnabled) _Col('VAT', 'vat', (r) => fmtMoney(r['vat']), numeric: true),
       _Col('Total', 'total', (r) => fmtMoney(r['total']), numeric: true),
       _Col('Discount', 'discount', (r) => fmtMoney(r['discount']), numeric: true),
     ];
