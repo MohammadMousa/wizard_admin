@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/organization.dart';
+import '../models/subscription.dart';
 import '../services/api_client.dart';
 
 class AuthState extends ChangeNotifier {
@@ -54,6 +55,43 @@ class AuthState extends ChangeNotifier {
   // appName system property (from sign-in), shown where an organization cannot be picked.
   String _appName = 'Wizard';
   String get appName => _appName;
+
+  // The company's subscription, as the server reports it now. Kept in memory
+  // only: a saved copy could warn about something already paid.
+  SubscriptionNotice? _subscriptionNotice;
+  SubscriptionNotice? get subscriptionNotice => _subscriptionNotice;
+  bool _subscriptionEnforced = false;
+  /// The company's own Subscription page: only where subscriptions apply.
+  bool get canViewSubscription => !isSuperAdmin && canManageSettings && _subscriptionEnforced;
+
+  Future<void> _readSubscription() async {
+    final token = _token;
+    if (token == null || isSuperAdmin) {
+      _subscriptionNotice = null;
+      _subscriptionEnforced = false;
+      return;
+    }
+    try {
+      final me = await ApiClient().getMe(token);
+      _subscriptionNotice = SubscriptionNotice.fromJson(me['subscription']);
+    } catch (_) {} // keep the last answer
+    if (!canManageSettings) {
+      _subscriptionEnforced = false;
+      return;
+    }
+    try {
+      final own = await ApiClient().getOwnSubscription(token);
+      _subscriptionEnforced = own['enforced'] == true;
+    } on ApiException catch (e) {
+      // Not allowed, or a server without subscriptions: no page.
+      if (e.statusCode == 403 || e.statusCode == 404) _subscriptionEnforced = false;
+    } catch (_) {}
+  }
+
+  Future<void> refreshSubscription() async {
+    await _readSubscription();
+    notifyListeners();
+  }
 
   // The account's own company (none for a super admin).
   String? _companyName;
@@ -215,6 +253,7 @@ class AuthState extends ChangeNotifier {
     await loadOrganizations();
     await refreshVat();
     await _refreshCompanyName();
+    await _readSubscription();
     notifyListeners();
   }
 
@@ -258,6 +297,7 @@ class AuthState extends ChangeNotifier {
     await loadOrganizations();
     await refreshVat();
     await _refreshCompanyName();
+    await _readSubscription();
     notifyListeners();
   }
 
@@ -283,6 +323,7 @@ class AuthState extends ChangeNotifier {
     await loadOrganizations();
     await refreshVat();
     await _refreshCompanyName();
+    await _readSubscription();
     notifyListeners();
   }
 
@@ -309,6 +350,8 @@ class AuthState extends ChangeNotifier {
     _avatarLoaded = false;
     _vatEnabled = true;
     _companyName = null;
+    _subscriptionNotice = null;
+    _subscriptionEnforced = false;
     _clearActing();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('admin_token');

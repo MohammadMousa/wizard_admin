@@ -1642,5 +1642,22 @@
   "subEvSuspended": "Suspended",
   "subEvResumed": "Resumed",
   "subEvCancelled": "Cancelled",
-  "subEvCancelWithdrawn": "Cancellation undone"
+  "subEvCancelWithdrawn": "Cancellation undone",
+  "navMySubscription": "Subscription",
+  "subView": "View",
+  "subWarnTrialEnds": "Your trial ends on {date}. Days left: {days}.",
+  "@subWarnTrialEnds": {"placeholders": {"date": {"type": "String"}, "days": {"type": "String"}}},
+  "subWarnEnds": "Your subscription ends on {date}. Days left: {days}.",
+  "@subWarnEnds": {"placeholders": {"date": {"type": "String"}, "days": {"type": "String"}}},
+  "subWarnGrace": "Your subscription ended on {date}. Everything still works until {until}; renew before then.",
+  "@subWarnGrace": {"placeholders": {"date": {"type": "String"}, "until": {"type": "String"}}},
+  "subWarnRestricted": "Your subscription has ended. Branches and devices cannot be added or switched back on until it is renewed.",
+  "subWarnSuspended": "Your subscription is suspended. The server takes no new orders. Sales made offline can still be uploaded.",
+  "subWarnCheck": "Your subscription needs attention.",
+  "subNothingHere": "There is nothing to show for this company’s subscription.",
+  "subContactAdmin": "To change the plan or record a payment, contact the Wizard administrator.",
+  "subReversed": "Reversed",
+  "subRefusedLimit": "The plan’s limit has been reached, so this cannot be added or switched on. Switch off one you no longer use, or ask the Wizard administrator to change the plan.",
+  "subRefusedRestricted": "The subscription has ended, so branches and devices cannot be added or switched back on until it is renewed.",
+  "subRefusedSuspended": "This company’s subscription is suspended. Ask the Wizard administrator to resume it."
 }

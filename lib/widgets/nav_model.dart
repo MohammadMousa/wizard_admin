@@ -121,6 +121,8 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
       NavSection([
         if (auth.canManageSettings)
           NavPage(Routes.organizationProperties, l.navOrganizationSettings, Icons.tune),
+        if (auth.canViewSubscription)
+          NavPage(Routes.mySubscription, l.navMySubscription, Icons.card_membership_outlined),
         if (can('MANAGE_STORES')) NavPage(Routes.stores, l.navBranches, Icons.store_outlined),
         if (can('MANAGE_WAREHOUSES') || auth.canViewInventoryReports)
           NavPage(Routes.warehouses, l.navWarehouses, Icons.warehouse_outlined),

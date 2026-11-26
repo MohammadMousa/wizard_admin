@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Locale;
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
@@ -15,6 +16,7 @@ import 'app_info.dart';
 import '../models/organization.dart';
 import '../models/store.dart';
 import '../models/subscription.dart';
+import '../l10n/app_localizations.dart';
 
 /// Server-enforced max page size for admin list/report endpoints
 /// (docs/inventory.md: "size (1–100, default 20)"). Requesting more is
@@ -61,9 +63,26 @@ class ApiClient {
         if (token != null) ...authHeaders(token),
       };
 
+  /// The interface language, for the few messages the portal words itself.
+  /// Kept current by LocaleState.
+  static String uiLanguage = 'en';
+
+  /// What the portal says when the company's subscription refuses an action.
+  static String? _subscriptionRefusal(Object? code) {
+    final l = lookupAppLocalizations(Locale(uiLanguage));
+    return switch (code) {
+      'PLAN_LIMIT_REACHED' => l.subRefusedLimit,
+      'SUBSCRIPTION_RESTRICTED' => l.subRefusedRestricted,
+      'SUBSCRIPTION_SUSPENDED' => l.subRefusedSuspended,
+      _ => null,
+    };
+  }
+
   String _extractMessage(http.Response resp) {
     try {
       final body = jsonDecode(resp.body) as Map<String, dynamic>;
+      final refusal = _subscriptionRefusal(body['error']);
+      if (refusal != null) return refusal;
       final msg = body['message'] as String? ?? 'Request failed (${resp.statusCode})';
       // Validation replies carry per-field texts; list them all in the one message.
       final errors = body['errors'];
@@ -2377,6 +2396,17 @@ class ApiClient {
         throw PaymentsPendingException(
             (body['pending'] as num?)?.toInt() ?? 0, _extractMessage(resp));
       }
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// The signed-in company's own subscription; `{enforced: false}` when
+  /// subscriptions do not apply to it.
+  Future<Map<String, dynamic>> getOwnSubscription(String token) async {
+    final resp = await _http.get(_uri('/api/company/subscription'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     }
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }

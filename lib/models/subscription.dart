@@ -187,3 +187,30 @@ class SubscriptionDetail {
     );
   }
 }
+
+/// The short notice sign-in answers carry for the people who run a company.
+/// Left out by the server when there is nothing to say.
+class SubscriptionNotice {
+  final String state;
+  /// NONE, SOON, URGENT, GRACE, RESTRICTED or SUSPENDED.
+  final String warning;
+  final String? endsOn;
+  final String? graceEndsOn;
+  final int? daysLeft;
+
+  const SubscriptionNotice(
+      {required this.state, required this.warning, this.endsOn, this.graceEndsOn, this.daysLeft});
+
+  bool get hasWarning => warning != 'NONE';
+
+  static SubscriptionNotice? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    return SubscriptionNotice(
+      state: '${raw['state'] ?? ''}',
+      warning: '${raw['warning'] ?? 'NONE'}',
+      endsOn: raw['endsOn'] as String?,
+      graceEndsOn: raw['graceEndsOn'] as String?,
+      daysLeft: _int(raw['daysLeft']),
+    );
+  }
+}

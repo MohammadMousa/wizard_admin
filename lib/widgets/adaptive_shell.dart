@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme/brand.dart';
 import 'admin_sidebar.dart';
 import 'command_palette.dart';
+import 'subscription_banner.dart';
 import 'workspace_top_bar.dart';
 
 /// Below this width the admin uses its phone layout.
@@ -61,6 +62,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
     if (MediaQuery.sizeOf(context).width >= kNarrowWidth) {
       return Column(children: [
         WorkspaceTopBar(currentRoute: currentRoute),
+        SubscriptionBanner(currentRoute: currentRoute),
         // The strip of ground above the sheet.
         Container(height: 14, color: colors.ground),
         // The ground also frames the sheet's far side and bottom.
@@ -113,7 +115,10 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
           child: AdminSidebar(currentRoute: currentRoute, inDrawer: true),
         ),
       ),
-      body: child,
+      body: Column(children: [
+        SubscriptionBanner(currentRoute: currentRoute),
+        Expanded(child: child),
+      ]),
     );
   }
 }

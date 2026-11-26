@@ -27,6 +27,7 @@ class Routes {
   // System (super-admin)
   static const systemConfig    = '/system/config';
   static const systemAudit     = '/system/audit';
+  static const mySubscription      = '/subscription';
   static const subscriptions       = '/system/subscriptions';
   static const subscriptionCompany = '/system/subscriptions/company';
   static const organizations   = '/organizations';

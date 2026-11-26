@@ -37,6 +37,7 @@ import 'screens/inventory_stock_screen.dart';
 import 'screens/inventory_visits_screen.dart';
 import 'screens/inventory_wastes_screen.dart';
 import 'screens/company_payments_screen.dart';
+import 'screens/my_subscription_screen.dart';
 import 'screens/odoo_admin_screen.dart';
 import 'screens/subscription_company_screen.dart';
 import 'screens/subscriptions_screen.dart';
@@ -183,6 +184,10 @@ class WizardAdminApp extends StatelessWidget {
         case Routes.systemConfig:
           return MaterialPageRoute(
               builder: (_) => const SystemConfigScreen(), settings: settings);
+
+        case Routes.mySubscription:
+          return MaterialPageRoute(
+              builder: (_) => const MySubscriptionScreen(), settings: settings);
 
         case Routes.subscriptions:
           return MaterialPageRoute(
