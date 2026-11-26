@@ -85,6 +85,8 @@ class AuthState extends ChangeNotifier {
   bool get canViewInventoryReports =>
       !_serverSplitsPermissions || hasPermission('VIEW_INVENTORY_REPORTS');
   bool get canExportReports => !_serverSplitsPermissions || hasPermission('EXPORT_REPORTS');
+  bool get canManagePaymentMethods =>
+      !_serverSplitsPermissions || hasPermission('MANAGE_PAYMENT_METHODS');
   bool get canManageIntegrations =>
       !_serverSplitsPermissions || hasPermission('MANAGE_INTEGRATIONS');
 

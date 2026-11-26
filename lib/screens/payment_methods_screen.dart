@@ -7,9 +7,11 @@ import '../models/store.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
+import '../utils/locale_format.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/error_dialog.dart';
+import '../widgets/payment_unavailable_note.dart';
 import '../widgets/product_image.dart';
 
 class PaymentMethodsScreen extends StatefulWidget {
@@ -126,7 +128,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                   ),
                   child: adaptiveRow(context,
                     children: [
-                      Text(context.l.navPaymentMethods,
+                      Text(_isGlobal ? context.l.navPaymentDefaults : context.l.navPaymentMethods,
                           style: Theme.of(context)
                               .textTheme
                               .headlineSmall
@@ -159,7 +161,8 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                                   separatorBuilder: (_, __) => const Divider(height: 1, indent: 16),
                                   itemBuilder: (_, i) {
                                     final m = _methods[i];
-                                    final name = (m.displayName?['en'] as String?) ?? m.key;
+                                    final name =
+                                        nameFor(m.displayName, languageOf(context)) ?? m.key;
                                     return ListTile(
                                       leading: ClipRRect(
                                         borderRadius: BorderRadius.circular(8),
@@ -178,8 +181,16 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                                       ),
                                       title: Text(name,
                                           style: const TextStyle(fontWeight: FontWeight.w500)),
-                                      subtitle: Text(m.provider,
-                                          style: TextStyle(fontSize: 12, color: scheme.outline)),
+                                      subtitle: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(m.provider,
+                                              style:
+                                                  TextStyle(fontSize: 12, color: scheme.outline)),
+                                          if (!m.available)
+                                            PaymentUnavailableNote(m.unavailableReason),
+                                        ],
+                                      ),
                                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                                         if (_isGlobal)
                                           IconButton(

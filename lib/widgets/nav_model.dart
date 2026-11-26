@@ -127,8 +127,10 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
         if (can('MANAGE_USERS')) NavPage(Routes.accounts, l.navAccounts, Icons.people_outline),
         if (can('MANAGE_EMPLOYEES')) NavPage(Routes.employees, l.navCashiers, Icons.badge_outlined),
         if (can('MANAGE_ROLES')) NavPage(Routes.roles, l.navRoles, Icons.admin_panel_settings_outlined),
+        if (auth.canManagePaymentMethods)
+          NavPage(Routes.companyPayments, l.navPaymentMethods, Icons.payment_outlined),
         if (auth.isSuperAdmin)
-          NavPage(Routes.paymentMethodsGlobal, l.navPaymentMethods, Icons.payment_outlined),
+          NavPage(Routes.paymentMethodsGlobal, l.navPaymentDefaults, Icons.tune_outlined),
         if (auth.canManageSettings)
           NavPage(Routes.receiptInfoGlobal, l.navReceiptInfo, Icons.receipt_outlined),
         if (can('EDIT_RESOURCES'))

@@ -36,6 +36,7 @@ import 'screens/inventory_operations_screen.dart';
 import 'screens/inventory_stock_screen.dart';
 import 'screens/inventory_visits_screen.dart';
 import 'screens/inventory_wastes_screen.dart';
+import 'screens/company_payments_screen.dart';
 import 'screens/odoo_admin_screen.dart';
 import 'screens/organization_properties_screen.dart';
 import 'screens/profile_screen.dart';
@@ -514,6 +515,11 @@ class WizardAdminApp extends StatelessWidget {
           return MaterialPageRoute(
               builder: (_) => PaymentMethodEditScreen(
                   method: settings.arguments as AdminPaymentMethodView),
+              settings: settings);
+
+        case Routes.companyPayments:
+          return MaterialPageRoute(
+              builder: (_) => const CompanyPaymentsScreen(),
               settings: settings);
 
         case Routes.paymentMethodsGlobal:

@@ -2306,6 +2306,55 @@ class ApiClient {
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 
+  // ── The company's own payment settings ────────────────────────────────────
+
+  Future<List<AdminPaymentMethodView>> getCompanyPaymentMethods(String token) async {
+    final resp = await _http.get(_uri('/api/company/payment-methods'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) {
+      return (jsonDecode(utf8.decode(resp.bodyBytes)) as List)
+          .map((e) => AdminPaymentMethodView.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// Send only what changes; a null value goes back to the shared default.
+  Future<void> updateCompanyPaymentMethod(int id, Map<String, dynamic> changes,
+      {required String token}) async {
+    final resp = await _http.patch(_uri('/api/company/payment-methods/$id'),
+        headers: _headers(token: token), body: jsonEncode(changes));
+    if (resp.statusCode == 200) return;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<List<PaymentAccount>> getPaymentAccounts(String token) async {
+    final resp = await _http.get(_uri('/api/company/payment-accounts'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) {
+      return (jsonDecode(utf8.decode(resp.bodyBytes)) as List)
+          .map((e) => PaymentAccount.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// The keys go to the server only; blank fields keep what is saved there.
+  Future<void> savePaymentAccount(String provider, Map<String, String> fields,
+      {required String token}) async {
+    final resp = await _http.put(_uri('/api/company/payment-accounts/$provider'),
+        headers: _headers(token: token), body: jsonEncode(fields));
+    if (resp.statusCode == 200) return;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<void> deletePaymentAccount(String provider, {required String token}) async {
+    final resp = await _http.delete(_uri('/api/company/payment-accounts/$provider'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) return;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   // ── Receipt info ──────────────────────────────────────────────────────────
 
   Future<ReceiptInfoData?> getReceiptInfo({int? storeId, String? token}) async {
