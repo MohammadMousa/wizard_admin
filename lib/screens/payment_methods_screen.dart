@@ -110,7 +110,9 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const AdminSidebar(currentRoute: Routes.paymentMethodsGlobal),
+          // A branch's switches are reached from Branches; the shared list is the
+          // super admin's own menu entry.
+          AdminSidebar(currentRoute: _isGlobal ? Routes.paymentMethodsGlobal : Routes.stores),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

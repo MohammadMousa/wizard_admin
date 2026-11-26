@@ -126,13 +126,21 @@ class ApiClient {
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 
-  Future<Map<String, dynamic>> login(String username, String password) async {
+  /// [companyCode] says which company the account belongs to. It is only needed
+  /// when the server holds several companies.
+  Future<Map<String, dynamic>> login(String username, String password,
+      {String? companyCode}) async {
     final resp = await _http.post(
       _uri('/api/auth/login'),
       headers: _headers(),
       // appVersion goes in the body, as the kiosk does; a custom header would be
       // blocked by the browser's CORS check on this backend.
-      body: jsonEncode({'username': username, 'password': password, 'appVersion': AppInfo.version}),
+      body: jsonEncode({
+        'username': username,
+        'password': password,
+        if (companyCode != null && companyCode.isNotEmpty) 'companyCode': companyCode,
+        'appVersion': AppInfo.version,
+      }),
     );
     if (resp.statusCode == 200) return jsonDecode(resp.body) as Map<String, dynamic>;
     throw _loginError(resp);
@@ -1289,6 +1297,18 @@ class ApiClient {
       return (jsonDecode(utf8.decode(resp.bodyBytes)) as List)
           .map((e) => Organization.fromJson(e as Map<String, dynamic>))
           .toList();
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// Adds a company with its owner account and, optionally, its first branch.
+  /// Super admin only.
+  Future<Map<String, dynamic>> createCompany(Map<String, dynamic> body,
+      {required String token}) async {
+    final resp = await _http.post(_uri('/api/admin/system/companies'),
+        headers: _headers(token: token), body: jsonEncode(body));
+    if (resp.statusCode == 201 || resp.statusCode == 200) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     }
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }

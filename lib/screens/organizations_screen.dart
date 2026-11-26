@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import '../models/organization.dart';
 import '../router/routes.dart';
 import '../state/auth_state.dart';
+import '../state/deployment_state.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/framed_card.dart';
+import '../widgets/new_company_dialog.dart';
 
 /// Landing screen for a super-admin with several organizations: pick one to
 /// explore. The session then acts as that organization on every screen.
@@ -44,6 +46,16 @@ class OrganizationsScreen extends StatelessWidget {
                               .headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const Spacer(),
+                      if (auth.isSuperAdmin &&
+                          auth.apiLevel >= 3 &&
+                          !context.watch<DeploymentState>().isSingleTenant) ...[
+                        FilledButton.icon(
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(context.l.newCompany),
+                          onPressed: () => showNewCompanyDialog(context),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       IconButton(
                         icon: const Icon(Icons.refresh),
                         tooltip: context.l.refresh,

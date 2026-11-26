@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../router/routes.dart';
 import '../state/auth_state.dart';
+import '../state/deployment_state.dart';
 
 /// The one definition of the navigation: the top bar, the side column, the
 /// phone drawer and the Ctrl+K search all read it, so permissions live here.
@@ -126,7 +127,7 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
         if (can('MANAGE_USERS')) NavPage(Routes.accounts, l.navAccounts, Icons.people_outline),
         if (can('MANAGE_EMPLOYEES')) NavPage(Routes.employees, l.navCashiers, Icons.badge_outlined),
         if (can('MANAGE_ROLES')) NavPage(Routes.roles, l.navRoles, Icons.admin_panel_settings_outlined),
-        if (auth.canManagePaymentMethods)
+        if (auth.isSuperAdmin)
           NavPage(Routes.paymentMethodsGlobal, l.navPaymentMethods, Icons.payment_outlined),
         if (auth.canManageSettings)
           NavPage(Routes.receiptInfoGlobal, l.navReceiptInfo, Icons.receipt_outlined),
@@ -140,15 +141,15 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
         ],
       ]),
       NavSection(title: l.navIntegrations, [
-        if (auth.canManageIntegrations) ...[
+        if (auth.canUseOdoo) ...[
           NavPage(Routes.odooAdmin, l.navOdoo, Icons.hub_outlined),
           NavPage(Routes.integrationLogs, l.navSyncLogs, Icons.sync_outlined),
         ],
       ]),
       NavSection(title: l.navSystem, [
         if (auth.apiLevel >= 3 && can('MANAGE_SYSTEM')) ...[
-          // Only worth a screen when there is a choice to make.
-          if (auth.organizations.length > 1)
+          // Where companies are added, so a multi-company server always has it.
+          if (auth.organizations.length > 1 || !DeploymentState.current.isSingleTenant)
             NavPage(Routes.organizations, l.navOrganizations, Icons.apartment_outlined),
           NavPage(Routes.systemConfig, l.navSystemConfiguration, Icons.settings_applications_outlined),
         ],

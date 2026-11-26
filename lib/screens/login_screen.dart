@@ -21,6 +21,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
+  final _companyCode = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
   String? _error;
@@ -51,6 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _lockTimer?.cancel();
     _username.dispose();
     _password.dispose();
+    _companyCode.dispose();
     super.dispose();
   }
 
@@ -61,9 +63,12 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     setState(() { _loading = true; _error = null; });
+    final l = AppLocalizations.of(context);
+    final multiCompany = !DeploymentState.current.isSingleTenant;
+    final companyCode = multiCompany ? _companyCode.text.trim().toLowerCase() : '';
     try {
       final api = ApiClient();
-      final data = await api.login(_username.text.trim(), _password.text);
+      final data = await api.login(_username.text.trim(), _password.text, companyCode: companyCode);
       final token = data['token'] as String?;
       final username = data['username'] as String?;
       if (token == null) throw const ApiException(0, 'No token in response');
@@ -85,7 +90,11 @@ class _LoginScreenState extends State<LoginScreen> {
       final secs = e.retryAfterSeconds;
       setState(() {
         _loading = false;
-        _error = (secs != null && secs > 0) ? null : e.message;
+        // With several companies a missing code is answered like a wrong password.
+        final hint = multiCompany && companyCode.isEmpty && e.statusCode == 401;
+        _error = (secs != null && secs > 0)
+            ? null
+            : (hint ? '${e.message}\n${l.loginCompanyCodeHint}' : e.message);
       });
       if (secs != null && secs > 0) {
         _lockMessage = e.message;
@@ -168,6 +177,21 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
+                  if (!context.watch<DeploymentState>().isSingleTenant) ...[
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _companyCode,
+                      enabled: !_locked,
+                      autocorrect: false,
+                      textDirection: TextDirection.ltr,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _login(),
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).loginCompanyCode,
+                        prefixIcon: const Icon(Icons.apartment_outlined),
+                      ),
+                    ),
+                  ],
                   if (_locked || _error != null) ...[
                     const SizedBox(height: 16),
                     Container(
