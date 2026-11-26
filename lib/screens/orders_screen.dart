@@ -10,6 +10,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
+import '../models/device.dart';
+import '../models/employee.dart';
 import '../models/store.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
@@ -20,6 +22,7 @@ import '../widgets/error_dialog.dart';
 import '../widgets/wizard_date_picker.dart';
 import '../widgets/wizard_filter_controls.dart';
 import '../widgets/wizard_pagination_bar.dart';
+import '../utils/locale_format.dart';
 import '../utils/number_format.dart';
 
 class OrdersScreen extends StatefulWidget {
@@ -52,7 +55,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
   // Lookups
   List<Map<String, dynamic>> _stores        = [];
   List<String>               _kiosks        = [];
-  List<Map<String, dynamic>> _posTerminals  = [];
+  // One entry per terminal: key 't:<device id>' for a till, 'k:<account>' for a kiosk.
+  List<({String key, String label})> _terminals = [];
+  // Only these order accounts are shown as a kiosk; others are people.
+  Set<String>                _kioskAccounts = {};
   List<Map<String, dynamic>> _cashiers      = [];
   List<String>               _paymentMethods = [];
   // `getReportStores` (used for `_stores`, above) returns only `{id, name}`
@@ -135,22 +141,75 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _paymentMethods = (results[2] as List).map((e) => e['provider']?.toString() ?? '').where((s) => s.isNotEmpty).toList();
         _storesById     = {for (final s in (results[3] as List<Store>)) s.id: s};
       });
+      // Separate permissions: losing one list must not lose the other.
+      List<Device>? devices;
       try {
-        final devs = await ApiClient().getDevices(token);
-        final emps = await ApiClient().getEmployees(token);
-        if (mounted) {
-          setState(() {
-            _posTerminals = [for (final d in devs) if (d.deviceType == 'POS') {'id': d.id, 'name': d.name ?? d.username}];
-            _cashiers = [for (final e in emps) {'id': e.id, 'name': '${e.firstName ?? ''} ${e.lastName ?? ''}'.trim().isEmpty ? e.username : '${e.firstName ?? ''} ${e.lastName ?? ''}'.trim()}];
-          });
-        }
+        devices = await ApiClient().getDevices(token);
       } catch (_) {}
+      List<Employee> employees = const [];
+      try {
+        employees = await ApiClient().getEmployees(token);
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        if (devices == null) {
+          // No access to terminal details: filter by order account, as before.
+          _terminals = [for (final k in _kiosks) (key: 'k:$k', label: k)];
+          _kioskAccounts = _kiosks.toSet();
+        } else {
+          _terminals = [for (final d in devices) _terminalOption(d)];
+          _kioskAccounts = {for (final d in devices) if (d.deviceType != 'POS') d.username};
+        }
+        _cashiers = [
+          for (final e in employees) {'id': e.id, 'name': _employeeName(e)},
+        ];
+      });
       await _load();
     } on ApiException catch (e) {
       if (e.statusCode == 401) { _redirectLogin(); return; }
       if (mounted) setState(() { _error = e.message; _loading = false; });
     }
   }
+
+  ({String key, String label}) _terminalOption(Device d) => (
+        key: d.deviceType == 'POS' ? 't:${d.id}' : 'k:${d.username}',
+        label: d.deviceNo == null
+            ? d.displayName
+            : '${isolate(d.displayName)} · ${isolateLtr('#${d.deviceNo}')}',
+      );
+
+  String _employeeName(Employee e) {
+    final full = '${e.firstName ?? ''} ${e.lastName ?? ''}'.trim();
+    return full.isEmpty ? e.username : full;
+  }
+
+  String? get _terminalKey =>
+      _terminalId != null ? 't:$_terminalId' : (_kiosk != null ? 'k:$_kiosk' : null);
+
+  void _selectTerminal(String? key) {
+    setState(() {
+      _terminalId = key != null && key.startsWith('t:') ? int.parse(key.substring(2)) : null;
+      _kiosk = key != null && key.startsWith('k:') ? key.substring(2) : null;
+      _page = 0;
+    });
+    _load();
+  }
+
+  /// Report rows as shown and exported: a cashier without a full name goes by
+  /// their username, and the kiosk field holds terminal accounts only.
+  List<Map<String, dynamic>> _tidyRows(List<Map<String, dynamic>> rows) {
+    final cashierNames = {for (final c in _cashiers) c['id']: c['name']};
+    for (final r in rows) {
+      r['cashier_name'] ??= cashierNames[(r['cashier_id'] as num?)?.toInt()];
+      if (!_kioskAccounts.contains(r['kiosk'])) r['kiosk'] = null;
+    }
+    return rows;
+  }
+
+  String _exportTerminal(Map<String, dynamic> r) =>
+      '${r['terminal_name'] ?? r['kiosk'] ?? ''}';
+
+  String _csvText(String value) => '"${value.replaceAll('"', '""')}"';
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -178,7 +237,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       if (!mounted) return;
       if (resp.statusCode == 200) {
         final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-        final newItems = (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
+        final newItems = _tidyRows((data['items'] as List? ?? []).cast<Map<String, dynamic>>());
         _applySortToList(newItems);
         setState(() {
           _summary    = data['summary'] as Map<String, dynamic>?;
@@ -253,14 +312,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
       final resp = await http.get(uri, headers: ApiClient.authHeaders(token));
       if (resp.statusCode == 200 && mounted) {
         final data  = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-        final rows  = (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
+        final rows  = _tidyRows((data['items'] as List? ?? []).cast<Map<String, dynamic>>());
         final lines = [
-          '#ID,DID,Branch,Terminal,Payment Ref,Date,Sub-Total,${_vatOn ? 'VAT,' : ''}Total,Currency,Payment Type,Status,Synced',
+          '#ID,DID,Branch,Terminal,Cashier,Payment Ref,Date,Sub-Total,${_vatOn ? 'VAT,' : ''}Total,Currency,Payment Type,Status,Synced',
           ...rows.map((r) => [
             r['display_id'] == null ? '' : '${r['display_id']}',
             r['order_reference'] ?? '',
             '"${_parseBranchName(r)}"',
-            '"${r['kiosk'] ?? ''}"',
+            _csvText(_exportTerminal(r)),
+            _csvText('${r['cashier_name'] ?? ''}'),
             r['ref'] ?? '',
             _dtFmt.format(DateTime.parse(r['created_at'].toString())),
             r['subtotal_amount'] ?? 0,
@@ -312,8 +372,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
       final resp = await http.get(uri, headers: ApiClient.authHeaders(token));
       if (resp.statusCode != 200 || !mounted) return;
       final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-      final rows = (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
-      final headers = ['#ID', 'DID', 'Branch', 'Terminal', 'Payment Ref', 'Date', 'Sub-Total', if (_vatOn) 'VAT', 'Total', 'Payment', 'Status', 'Synced'];
+      final rows = _tidyRows((data['items'] as List? ?? []).cast<Map<String, dynamic>>());
+      final headers = ['#ID', 'DID', 'Branch', 'Terminal', 'Cashier', 'Payment Ref', 'Date', 'Sub-Total', if (_vatOn) 'VAT', 'Total', 'Payment', 'Status', 'Synced'];
       final rowsHtml = rows.map((r) {
         final dt = r['created_at'] != null
             ? _dtFmt.format(DateTime.parse(r['created_at'].toString()).toLocal()) : '—';
@@ -321,7 +381,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
             '<td>${r['display_id'] ?? ''}</td>'
             '<td>${r['order_reference'] ?? ''}</td>'
             '<td>${_parseBranchName(r)}</td>'
-            '<td>${r['kiosk'] ?? ''}</td>'
+            '<td>${_exportTerminal(r)}</td>'
+            '<td>${r['cashier_name'] ?? ''}</td>'
             '<td>${r['ref'] ?? '—'}</td>'
             '<td>$dt</td>'
             '<td>${_fmtNum(r['subtotal_amount'])}</td>'
@@ -610,25 +671,15 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                 )).toList(),
             onChanged: (v) { setState(() { _status = v; _page = 0; }); _load(); },
           ),
-          if (_kiosks.isNotEmpty)
+          if (_terminals.isNotEmpty)
             WizardFilterDropdown<String?>(
-              value: _kiosk,
+              value: _terminalKey,
               hint: context.l.selectTerminal,
               items: [
                 DropdownMenuItem(value: null, child: Text(context.l.selectTerminal)),
-                ..._kiosks.map((k) => DropdownMenuItem(value: k, child: Text(k))),
+                ..._terminals.map((t) => DropdownMenuItem(value: t.key, child: Text(t.label))),
               ],
-              onChanged: (v) { setState(() { _kiosk = v; _page = 0; }); _load(); },
-            ),
-          if (_posTerminals.isNotEmpty)
-            WizardFilterDropdown<int?>(
-              value: _terminalId,
-              hint: context.l.selectTerminal,
-              items: [
-                DropdownMenuItem(value: null, child: Text(context.l.selectTerminal)),
-                ..._posTerminals.map((t) => DropdownMenuItem(value: (t['id'] as num).toInt(), child: Text('${t['name']}'))),
-              ],
-              onChanged: (v) { setState(() { _terminalId = v; _page = 0; }); _load(); },
+              onChanged: _selectTerminal,
             ),
           if (_cashiers.isNotEmpty)
             WizardFilterDropdown<int?>(
@@ -888,7 +939,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                         case 'branch':
                           return SizedBox(width: 140, child: Text(_parseBranchName(row), overflow: TextOverflow.ellipsis));
                         case 'kiosk':
-                          return SizedBox(width: 100, child: Text('${row['kiosk'] ?? ''}', overflow: TextOverflow.ellipsis));
+                          return SizedBox(width: 100, child: Text('${row['kiosk'] ?? '—'}', overflow: TextOverflow.ellipsis));
                         case 'posterminal':
                           return SizedBox(width: 120, child: Text('${row['terminal_name'] ?? '—'}', overflow: TextOverflow.ellipsis));
                         case 'cashier':
