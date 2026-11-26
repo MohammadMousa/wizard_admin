@@ -136,10 +136,11 @@ class _AdminSidebarState extends State<AdminSidebar> {
   }
 
   Widget _heading(BuildContext context, String text) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 10, 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 14, 10, 6),
+        // One step above the page links, so a title is not taken for a link.
         child: Text(text,
             style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w600, color: WizardColors.of(context).ink3)),
+                fontSize: 15, fontWeight: FontWeight.w700, color: WizardColors.of(context).ink)),
       );
 }
 
