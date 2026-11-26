@@ -322,7 +322,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             _csvText(_exportTerminal(r)),
             _csvText('${r['cashier_name'] ?? ''}'),
             r['ref'] ?? '',
-            _dtFmt.format(DateTime.parse(r['created_at'].toString())),
+            _dtFmt.format(DateTime.parse(r['created_at'].toString()).toLocal()),
             r['subtotal_amount'] ?? 0,
             if (_vatOn) r['tax_amount'] ?? 0,
             r['total_amount'] ?? 0,
