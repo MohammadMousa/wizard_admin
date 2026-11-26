@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/store.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
@@ -11,6 +12,8 @@ import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../utils/number_format.dart';
 import '../widgets/error_dialog.dart';
+import '../widgets/wizard_filter_controls.dart';
+import '../utils/locale_format.dart';
 
 class OdooAdminScreen extends StatefulWidget {
   const OdooAdminScreen({super.key});
@@ -29,8 +32,10 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
   bool _loading       = false;
   bool _repairing     = false;
   bool _configured    = false;
-  bool _inherited     = false;
-  int? _ownerStoreId;
+  // The connection belongs to the company; the calls name one of its branches.
+  List<Store> _stores = const [];
+  int? _storeId;
+  bool _noBranch      = false;
   String? _baseUrl;
   String? _username;
   String? _customerOverride;
@@ -47,7 +52,7 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try { await _loadStatus(); }
+      try { await _loadBranches(); }
       catch (e) { if (mounted) setState(() => _error = e.toString()); }
     });
   }
@@ -63,16 +68,54 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
 
   String? get _token => context.read<AuthState>().token;
 
+  Future<void> _loadBranches() async {
+    final token = _token;
+    if (token == null) return;
+    setState(() => _loading = true);
+    final stores = await ApiClient().getStoresForPicker(token).whenComplete(() {
+      if (mounted) setState(() => _loading = false);
+    });
+    if (!mounted) return;
+    setState(() {
+      _stores = stores;
+      if (!stores.any((s) => s.id == _storeId)) _storeId = stores.firstOrNull?.id;
+      _noBranch = _storeId == null;
+    });
+    if (!_noBranch) await _loadStatus();
+  }
+
+  Future<void> _selectBranch(int? id) async {
+    if (id == null || id == _storeId) return;
+    // Nothing typed or loaded for one branch may be saved under another.
+    _keyCtrl.clear();
+    setState(() {
+      _storeId = id;
+      _configured = false;
+      _baseUrl = null;
+      _queue = null;
+      _history = [];
+    });
+    try {
+      await _loadStatus();
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    }
+  }
+
+  /// True when the typed address differs from the saved one: the server then
+  /// wants the key again, so a saved key never goes to a new address.
+  bool get _addressChanged =>
+      _configured &&
+      _urlCtrl.text.trim().toLowerCase() != (_baseUrl ?? '').toLowerCase();
+
   Future<void> _loadStatus() async {
     final token = _token;
     if (token == null) return;
     setState(() => _loading = true);
     try {
-      final status = await ApiClient().odooStatus(token, storeId: 1);
+      final status = await ApiClient().odooStatus(token, storeId: _storeId);
       setState(() {
         _configured       = status['configured']    as bool?   ?? false;
-        _inherited        = status['inherited']     as bool?   ?? false;
-        _ownerStoreId     = status['ownerStoreId']  as int?;
         _baseUrl          = status['baseUrl']           as String?;
         _username         = status['username']          as String?;
         _customerOverride = status['customerOverride']  as String?;
@@ -80,9 +123,9 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
         _lastProdSync     = status['lastProductSyncAt']  as String?;
         _queue            = status['queue']  as Map<String, dynamic>?;
         _pushTarget       = status['pushTarget'] as String? ?? 'SALES';
-        if (_baseUrl          != null && _baseUrl!.isNotEmpty)          _urlCtrl.text      = _baseUrl!;
-        if (_username         != null && _username!.isNotEmpty)         _userCtrl.text     = _username!;
-        if (_customerOverride != null && _customerOverride!.isNotEmpty) _overrideCtrl.text = _customerOverride!;
+        _urlCtrl.text      = _baseUrl ?? '';
+        _userCtrl.text     = _username ?? '';
+        _overrideCtrl.text = _customerOverride ?? '';
       });
       final logs = await ApiClient().getIntegrationLogs(
           token, entityType: 'CATALOG_PULL', page: 0, size: 20);
@@ -104,7 +147,7 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
     try {
       await ApiClient().oodooConfigure(
         token, _baseUrl ?? '', '', '',
-        storeId: 1, pushTarget: target,
+        storeId: _storeId, pushTarget: target,
       );
       setState(() => _successMsg = target == 'POS'
           ? 'Orders will now be sent to Odoo Point of Sale.'
@@ -128,7 +171,7 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
         _keyCtrl.text.trim(),
         _userCtrl.text.trim(),
         customerOverride: _overrideCtrl.text.trim(),
-        storeId: 1,
+        storeId: _storeId,
       );
       _keyCtrl.clear();
       _userCtrl.clear();
@@ -146,7 +189,7 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
     if (token == null) return;
     setState(() { _loading = true; _error = null; _successMsg = null; });
     try {
-      final count = await ApiClient().oodooPullCategories(token, storeId: 1);
+      final count = await ApiClient().oodooPullCategories(token, storeId: _storeId);
       await _loadStatus();
       setState(() => _successMsg = count > 0
           ? 'Pulled $count categories from Odoo.'
@@ -163,7 +206,7 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
     if (token == null) return;
     setState(() { _loading = true; _error = null; _successMsg = null; });
     try {
-      final (pulled, visible) = await ApiClient().oodooPullProducts(token, storeId: 1);
+      final (pulled, visible) = await ApiClient().oodooPullProducts(token, storeId: _storeId);
       await _loadStatus();
       if (pulled > 0) {
         setState(() => _successMsg = 'Pulled $pulled products from Odoo.');
@@ -295,7 +338,7 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
     if (token == null) return;
     setState(() { _loading = true; _error = null; _successMsg = null; });
     try {
-      final count = await ApiClient().oodooPushOrders(token, storeId: 1);
+      final count = await ApiClient().oodooPushOrders(token, storeId: _storeId);
       await _loadStatus();
       setState(() => _successMsg = count > 0
           ? 'Pushed $count order(s) to Odoo.'
@@ -402,7 +445,7 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
                       IconButton(
                         icon: const Icon(Icons.refresh_outlined),
                         tooltip: context.l.refresh,
-                        onPressed: _loading ? null : _loadStatus,
+                        onPressed: _loading ? null : (_noBranch ? _loadBranches : _loadStatus),
                       ),
                     ],
                   ),
@@ -410,22 +453,43 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
                 Expanded(
                   child: _loading && !_configured
                       ? const Center(child: CircularProgressIndicator())
-                      : RefreshIndicator(
+                      : _noBranch
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(context.l.odooNeedsBranch, textAlign: TextAlign.center),
+                              ),
+                            )
+                          : RefreshIndicator(
                           onRefresh: _loadStatus,
                           child: ListView(
                             padding: EdgeInsets.fromLTRB(pagePad(context), 0, pagePad(context), 24),
                             children: [
-                  _StatusCard(
-                    configured: _configured,
-                    inherited: _inherited,
-                    ownerStoreId: _ownerStoreId,
-                    baseUrl: _baseUrl,
-                  ),
+                  if (_stores.length > 1) ...[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: WizardFilterDropdown<int?>(
+                        value: _storeId,
+                        hint: context.l.selectBranch,
+                        items: [
+                          for (final s in _stores)
+                            DropdownMenuItem(
+                                value: s.id, child: Text(s.label(languageOf(context)))),
+                        ],
+                        onChanged: _loading ? (_) {} : _selectBranch,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(context.l.odooBranchHelp,
+                        style: TextStyle(fontSize: 12, color: scheme.outline)),
+                    const SizedBox(height: 12),
+                  ],
+                  _StatusCard(configured: _configured, baseUrl: _baseUrl),
                   const SizedBox(height: 20),
 
 
 
-                  if (!_inherited) ...[
+                  ...[
                     Text(context.l.connection, style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
@@ -439,7 +503,11 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
                               labelText: context.l.odooBaseUrl,
                               hintText: 'https://mycompany.odoo.com',
                               prefixIcon: Icon(Icons.link),
+                              helperText: context.l.odooAddressHelp,
+                              helperMaxLines: 3,
                             ),
+                            // The key field's label depends on this one.
+                            onChanged: (_) => setState(() {}),
                             keyboardType: TextInputType.url,
                             validator: (v) =>
                                 (v == null || v.trim().isEmpty) ? 'Required' : null,
@@ -464,13 +532,22 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
                           TextFormField(
                             controller: _keyCtrl,
                             decoration: InputDecoration(
-                              labelText: _configured
-                                  ? 'API Key (leave blank to keep current)'
-                                  : 'API Key',
+                              labelText: _addressChanged
+                                  ? context.l.odooKeyAgain
+                                  : (_configured
+                                      ? 'API Key (leave blank to keep current)'
+                                      : 'API Key'),
                               prefixIcon: const Icon(Icons.key),
                             ),
                             obscureText: true,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            // Keeps the browser from filling in the admin's own password.
+                            autofillHints: const [AutofillHints.newPassword],
                             validator: (v) {
+                              if (_addressChanged && (v == null || v.trim().isEmpty)) {
+                                return context.l.odooKeyAgain;
+                              }
                               if (!_configured && (v == null || v.trim().isEmpty)) return 'Required';
                               return null;
                             },
@@ -633,46 +710,30 @@ class _OdooAdminScreenState extends State<OdooAdminScreen> {
 
 class _StatusCard extends StatelessWidget {
   final bool configured;
-  final bool inherited;
-  final int? ownerStoreId;
   final String? baseUrl;
-  const _StatusCard({required this.configured, required this.inherited,
-                     this.ownerStoreId, this.baseUrl});
+  const _StatusCard({required this.configured, this.baseUrl});
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final Color bgColor = !configured
-        ? scheme.surfaceContainerHighest
-        : inherited ? Colors.blue.shade50 : Colors.green.shade50;
-    final Color iconColor = !configured
-        ? scheme.outline
-        : inherited ? Colors.blue.shade700 : Colors.green.shade700;
-    final String title = !configured
-        ? 'Not configured'
-        : inherited ? 'Inherited from store $ownerStoreId' : 'Connected';
-    final String? subtitle = inherited
-        ? 'Push orders only. Switch to the owner store to configure or pull catalog.'
-        : (baseUrl != null && baseUrl!.isNotEmpty ? baseUrl : null);
-    final IconData icon = !configured
-        ? Icons.radio_button_unchecked
-        : inherited ? Icons.link_outlined : Icons.check_circle_outline;
-
+    final iconColor = configured ? Colors.green.shade700 : scheme.outline;
     return Card(
       elevation: 0,
-      color: bgColor,
+      color: configured ? Colors.green.shade50 : scheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Icon(icon, color: iconColor),
+            Icon(configured ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+                color: iconColor),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: iconColor)),
-                  if (subtitle != null)
-                    Text(subtitle, style: TextStyle(fontSize: 12, color: scheme.outline)),
+                  Text(configured ? 'Connected' : 'Not configured',
+                      style: TextStyle(fontWeight: FontWeight.w600, color: iconColor)),
+                  if (baseUrl != null && baseUrl!.isNotEmpty)
+                    Text(baseUrl!, style: TextStyle(fontSize: 12, color: scheme.outline)),
                 ],
               ),
             ),

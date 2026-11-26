@@ -143,7 +143,7 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
         ],
       ]),
       NavSection(title: l.navIntegrations, [
-        if (auth.canUseOdoo) ...[
+        if (auth.canManageIntegrations) ...[
           NavPage(Routes.odooAdmin, l.navOdoo, Icons.hub_outlined),
           NavPage(Routes.integrationLogs, l.navSyncLogs, Icons.sync_outlined),
         ],

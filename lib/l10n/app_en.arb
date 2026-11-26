@@ -1502,5 +1502,15 @@
   "payFieldOrder": "Display order",
   "payFieldLink": "Payment link",
   "payBothNames": "Enter the name in both English and Arabic.",
-  "payOrderNumber": "The display order must be a whole number."
+  "payOrderNumber": "The display order must be a whole number.",
+  "odooNeedsBranch": "This company has no branch yet. Add a branch first, then connect Odoo.",
+  "odooBranchHelp": "The connection belongs to the company. Actions on this page use the selected branch.",
+  "odooAddressHelp": "Changing the address needs the API key again. Every company except the first needs a public https address.",
+  "odooKeyAgain": "Enter the API key again for the new address",
+  "payNotCheckedTitle": "Saved, but not checked",
+  "payNotCheckedBody": "The account was saved, but the provider could not confirm the key. Make a test payment before relying on it.",
+  "payPendingTitle": "Payments are still waiting",
+  "payPendingBody": "Payments waiting at this account: {count}. If you remove it, they can never be checked.",
+  "@payPendingBody": {"placeholders": {"count": {"type": "int"}}},
+  "payRemoveAnyway": "Remove anyway"
 }

@@ -78,12 +78,27 @@ class _PaymentAccountDialogState extends State<_PaymentAccountDialog> {
     if (token == null) return;
     setState(() => _saving = true);
     try {
-      await ApiClient().savePaymentAccount(widget.account.provider, {
+      final checked = await ApiClient().savePaymentAccount(widget.account.provider, {
         if (key.isNotEmpty) 'secretKey': key,
         if (hook.isNotEmpty) 'webhookSecret': hook,
         if (_isMyFatoorah && urlChanged) 'baseUrl': url,
       }, token: token);
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      // A dialog, not a toast: an unchecked key may turn out to be wrong.
+      if (!checked) {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            icon: const Icon(Icons.warning_amber_rounded, size: 32),
+            title: Text(ctx.l.payNotCheckedTitle),
+            content: Text(ctx.l.payNotCheckedBody),
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l.ok))],
+          ),
+        );
+        if (!mounted) return;
+      }
+      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);

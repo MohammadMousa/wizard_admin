@@ -32,6 +32,12 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Removing a payment account was refused: payments are still waiting there.
+class PaymentsPendingException extends ApiException {
+  final int pending;
+  const PaymentsPendingException(this.pending, String message) : super(409, message);
+}
+
 class ApiClient {
   final http.Client _http;
   ApiClient({http.Client? httpClient}) : _http = httpClient ?? http.Client();
@@ -2340,18 +2346,37 @@ class ApiClient {
   }
 
   /// The keys go to the server only; blank fields keep what is saved there.
-  Future<void> savePaymentAccount(String provider, Map<String, String> fields,
+  /// Returns false when the key was saved but the provider could not check it.
+  Future<bool> savePaymentAccount(String provider, Map<String, String> fields,
       {required String token}) async {
     final resp = await _http.put(_uri('/api/company/payment-accounts/$provider'),
         headers: _headers(token: token), body: jsonEncode(fields));
-    if (resp.statusCode == 200) return;
+    if (resp.statusCode == 200) {
+      final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      return body['keyCheck'] != 'NOT_CHECKED';
+    }
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 
-  Future<void> deletePaymentAccount(String provider, {required String token}) async {
-    final resp = await _http.delete(_uri('/api/company/payment-accounts/$provider'),
-        headers: _headers(token: token));
+  /// [force] removes the account even with payments waiting at the provider.
+  Future<void> deletePaymentAccount(String provider,
+      {required String token, bool force = false}) async {
+    final uri = _uri('/api/company/payment-accounts/$provider')
+        .replace(queryParameters: force ? {'force': 'true'} : null);
+    final resp = await _http.delete(uri, headers: _headers(token: token));
     if (resp.statusCode == 200) return;
+    if (resp.statusCode == 409) {
+      Object? body;
+      try {
+        body = jsonDecode(utf8.decode(resp.bodyBytes));
+      } on FormatException {
+        // not JSON: reported below like any other failure
+      }
+      if (body is Map && body['error'] == 'PAYMENTS_PENDING') {
+        throw PaymentsPendingException(
+            (body['pending'] as num?)?.toInt() ?? 0, _extractMessage(resp));
+      }
+    }
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 

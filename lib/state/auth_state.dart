@@ -117,25 +117,6 @@ class AuthState extends ChangeNotifier {
       _olderServer || hasPermission('MANAGE_PAYMENT_METHODS');
   bool get canManageIntegrations =>
       _olderServer || hasPermission('MANAGE_INTEGRATIONS');
-
-  // The server has one Odoo connection, owned by one company; it refuses the
-  // others. Nothing says who the owner is, so one status call finds out.
-  bool _odooBlocked = false;
-  bool get canUseOdoo => canManageIntegrations && !_odooBlocked;
-
-  Future<void> _checkOdooAccess() async {
-    final token = _token;
-    if (token == null || isSuperAdmin || !canManageIntegrations) {
-      _odooBlocked = false;
-      return;
-    }
-    try {
-      await ApiClient().odooStatus(token);
-      _odooBlocked = false;
-    } on ApiException catch (e) {
-      _odooBlocked = e.statusCode == 403;
-    } catch (_) {} // keep the previous answer
-  }
   bool get canManageSettings =>
       _serverSplitsPermissions ? hasPermission('MANAGE_SETTINGS') : hasPermission('MANAGE_STORES');
   /// Inventory wastes (api level 5).
@@ -233,7 +214,6 @@ class AuthState extends ChangeNotifier {
     }
     await loadOrganizations();
     await refreshVat();
-    await _checkOdooAccess();
     await _refreshCompanyName();
     notifyListeners();
   }
@@ -277,7 +257,6 @@ class AuthState extends ChangeNotifier {
     if (_apiLevel > 0) await prefs.setInt('admin_permissions_level', _apiLevel);
     await loadOrganizations();
     await refreshVat();
-    await _checkOdooAccess();
     await _refreshCompanyName();
     notifyListeners();
   }
@@ -303,7 +282,6 @@ class AuthState extends ChangeNotifier {
     if (_apiLevel > 0) await prefs.setInt('admin_permissions_level', _apiLevel);
     await loadOrganizations();
     await refreshVat();
-    await _checkOdooAccess();
     await _refreshCompanyName();
     notifyListeners();
   }
@@ -330,7 +308,6 @@ class AuthState extends ChangeNotifier {
     _avatarResourceId = null;
     _avatarLoaded = false;
     _vatEnabled = true;
-    _odooBlocked = false;
     _companyName = null;
     _clearActing();
     final prefs = await SharedPreferences.getInstance();

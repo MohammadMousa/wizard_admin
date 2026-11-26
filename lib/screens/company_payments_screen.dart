@@ -111,6 +111,37 @@ class _CompanyPaymentsScreenState extends State<CompanyPaymentsScreen> {
     try {
       await ApiClient().deletePaymentAccount(account.provider, token: token);
       await _load(quiet: true);
+    } on PaymentsPendingException catch (e) {
+      if (mounted) await _removeAnyway(account, token, e.pending);
+    } catch (e) {
+      if (mounted) await showErrorDialog(context, '$e');
+    }
+  }
+
+  /// A second, separate yes: the waiting payments can never be checked after.
+  Future<void> _removeAnyway(PaymentAccount account, String token, int pending) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.warning_amber_rounded,
+            size: 32, color: Theme.of(ctx).colorScheme.error),
+        title: Text(ctx.l.payPendingTitle),
+        content: Text(ctx.l.payPendingBody(pending)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.l.cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(ctx.l.payRemoveAnyway),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ApiClient().deletePaymentAccount(account.provider, token: token, force: true);
+      await _load(quiet: true);
     } catch (e) {
       if (mounted) await showErrorDialog(context, '$e');
     }
