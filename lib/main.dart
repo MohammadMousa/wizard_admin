@@ -50,6 +50,7 @@ import 'screens/receipt_info_edit_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/setup_screen.dart';
 import 'state/deployment_state.dart';
+import 'state/theme_state.dart';
 import 'screens/resource_explorer_screen.dart';
 import 'screens/charts_screen.dart';
 import 'screens/store_edit_screen.dart';
@@ -98,12 +99,15 @@ Future<void> main() async {
   await AppInfo.init();
   final localeState = LocaleState();
   await localeState.init();
+  final themeState = ThemeState();
+  await themeState.init();
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthState()),
         ChangeNotifierProvider.value(value: DeploymentState.current),
         ChangeNotifierProvider.value(value: localeState),
+        ChangeNotifierProvider.value(value: themeState),
       ],
       child: const WizardAdminApp(),
     ),
@@ -126,18 +130,24 @@ class WizardAdminApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
+      theme: _buildTheme(Brightness.light, context.watch<LocaleState>().isArabic),
+      darkTheme: _buildTheme(Brightness.dark, context.watch<LocaleState>().isArabic),
+      themeMode: context.watch<ThemeState>().mode,
       onGenerateRoute: (settings) => _withShell(settings, _route(settings)),
-      home: const _Initializer(),
+      // On a reload the browser's address names a page. Building it here would
+      // run it before the saved session is loaded, and it would sign the user
+      // out. So the app always starts at the initializer, which routes onward.
+      onGenerateInitialRoutes: (_) =>
+          [MaterialPageRoute(builder: (_) => const _Initializer())],
     );
   }
 
   /// On narrow (phone) widths every signed-in screen gets a top bar with a menu
   /// button and a slide-out navigation panel; wide screens are left untouched.
   Route<dynamic>? _withShell(RouteSettings settings, Route<dynamic>? route) {
-    if (route is! MaterialPageRoute || settings.name == Routes.login) return route;
+    // Signed-out pages have no workspace bar.
+    const bare = {Routes.login, Routes.register, Routes.setup};
+    if (route is! MaterialPageRoute || bare.contains(settings.name)) return route;
     return MaterialPageRoute(
       settings: settings,
       builder: (c) => AdaptiveShell(currentRoute: settings.name ?? '', child: route.builder(c)),
@@ -513,8 +523,7 @@ class WizardAdminApp extends StatelessWidget {
 
         case Routes.receiptInfoGlobal:
           return MaterialPageRoute(
-              builder: (_) => ReceiptInfoEditScreen(
-                  store: const Store(id: 1, name: 'wizard')),
+              builder: (_) => const ReceiptInfoEditScreen(),
               settings: settings);
 
         default:
@@ -523,62 +532,76 @@ class WizardAdminApp extends StatelessWidget {
       }
   }
 
-  ThemeData _buildTheme(Brightness brightness) {
-    final isDark = brightness == Brightness.dark;
+  ThemeData _buildTheme(Brightness brightness, bool arabic) {
     final scheme = Brand.scheme(brightness);
+    final colors = brightness == Brightness.dark ? WizardColors.dark : WizardColors.light;
+    // Arabic reads in IBM Plex Sans Arabic; it is also the fallback for Arabic
+    // names shown inside the English interface.
+    final ui = arabic ? Brand.fontArabic : Brand.fontUi;
+    final display = arabic ? Brand.fontArabic : Brand.fontDisplay;
+    const fallback = [Brand.fontArabic, Brand.fontUi];
     OutlineInputBorder soft(Color c, [double w = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: c, width: w),
         );
-    return ThemeData(
+    final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+    final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: isDark ? const Color(0xFF0E1514) : const Color(0xFFF3F6F5),
-      // Flat, bordered cards instead of soft shadows.
+      extensions: [colors],
+      scaffoldBackgroundColor: colors.sheet,
       cardTheme: CardThemeData(
         elevation: 0,
-        color: isDark ? const Color(0xFF16201F) : Colors.white,
+        color: colors.sheet,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: colors.rule),
         ),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1, thickness: 1),
+      dividerTheme: DividerThemeData(color: colors.rule, space: 1, thickness: 1),
       // One look for every text field and drop-down in the app.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surface,
-        border: soft(scheme.outlineVariant),
-        enabledBorder: soft(scheme.outlineVariant),
+        fillColor: colors.sheet,
+        border: soft(colors.rule),
+        enabledBorder: soft(colors.rule),
         focusedBorder: soft(scheme.primary, 1.5),
         errorBorder: soft(scheme.error),
         focusedErrorBorder: soft(scheme.error, 1.5),
       ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        ),
-      ),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: buttonShape)),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        ),
+        style: OutlinedButton.styleFrom(shape: buttonShape, side: BorderSide(color: colors.rule)),
       ),
       dialogTheme: DialogThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: colors.sheet,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       dataTableTheme: DataTableThemeData(
-        headingRowColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+        headingRowColor: const WidgetStatePropertyAll(Colors.transparent),
+        headingTextStyle: TextStyle(
+            fontFamily: ui, fontSize: 12, fontWeight: FontWeight.w500, color: colors.ink3),
         dataRowMinHeight: 40,
         dataRowMaxHeight: 52,
         dividerThickness: 0.6,
       ),
-      fontFamily: 'Inter',
-      // Inter has no Arabic glyphs at all, so Arabic text (product and
-      // category names, etc.) needs an explicit fallback or it renders as
-      // empty boxes. Loaded alongside Inter in web/index.html.
-      fontFamilyFallback: const ['Noto Sans Arabic'],
+      fontFamily: ui,
+      fontFamilyFallback: fallback,
+    );
+    TextStyle? head(TextStyle? t) => t?.copyWith(
+        fontFamily: display, fontFamilyFallback: fallback, letterSpacing: arabic ? 0 : -0.5);
+    final text = base.textTheme;
+    return base.copyWith(
+      textTheme: text.copyWith(
+        displayLarge: head(text.displayLarge),
+        displayMedium: head(text.displayMedium),
+        displaySmall: head(text.displaySmall),
+        headlineLarge: head(text.headlineLarge),
+        headlineMedium: head(text.headlineMedium),
+        headlineSmall: head(text.headlineSmall),
+        titleLarge: head(text.titleLarge),
+      ),
     );
   }
 }

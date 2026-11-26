@@ -13,8 +13,10 @@ import '../widgets/resource_picker_modal.dart';
 import '../widgets/error_dialog.dart';
 
 class ReceiptInfoEditScreen extends StatefulWidget {
-  final Store store;
-  const ReceiptInfoEditScreen({super.key, required this.store});
+  /// Receipt info belongs to the company. Without a branch, the server uses
+  /// the signed-in (or selected) company.
+  final Store? store;
+  const ReceiptInfoEditScreen({super.key, this.store});
 
   @override
   State<ReceiptInfoEditScreen> createState() => _ReceiptInfoEditScreenState();
@@ -24,6 +26,9 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
+  bool _loadFailed = false;
+  String _companyName = '';
+  String _companySlug = '';
 
   final _nameArCtrl    = TextEditingController();
   final _nameEnCtrl    = TextEditingController();
@@ -56,31 +61,52 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
   Future<void> _load() async {
     final token = context.read<AuthState>().token;
     try {
-      final info = await ApiClient().getReceiptInfo(
-          storeId: widget.store.id, token: token);
+      final (info, company) = await (
+        ApiClient().getReceiptInfo(storeId: widget.store?.id, token: token),
+        ApiClient().getOrganizationInfo(token!),
+      ).wait;
       if (!mounted) return;
-      if (info != null) {
-        _nameArCtrl.text       = info.nameAr ?? '';
-        _nameEnCtrl.text       = info.nameEn ?? '';
-        _addressCtrl.text      = info.addressText ?? '';
-        _vatCtrl.text          = info.vatNumber ?? '';
-        _crCtrl.text           = info.crNumber ?? '';
-        _unpaidTitleCtrl.text  = info.unpaidInvoiceTitle ?? '';
-        _paidTitleCtrl.text    = info.paidInvoiceTitle ?? '';
-        _logoResourceId        = info.logoResourceId;
+      // A company with nothing saved yet still gets an answer, so "not found"
+      // must not look like an empty form that could be saved.
+      if (info == null) {
+        setState(() {
+          _error = context.l.receiptInfoLoadFailed;
+          _loadFailed = true;
+          _loading = false;
+        });
+        return;
       }
+      _companyName           = '${company['name'] ?? ''}';
+      _companySlug           = '${company['slug'] ?? ''}';
+      _nameArCtrl.text       = info.nameAr ?? '';
+      _nameEnCtrl.text       = info.nameEn ?? '';
+      _addressCtrl.text      = info.addressText ?? '';
+      _vatCtrl.text          = info.vatNumber ?? '';
+      _crCtrl.text           = info.crNumber ?? '';
+      _unpaidTitleCtrl.text  = info.unpaidInvoiceTitle ?? '';
+      _paidTitleCtrl.text    = info.paidInvoiceTitle ?? '';
+      _logoResourceId        = info.logoResourceId;
       setState(() => _loading = false);
     } catch (e) {
       if (!mounted) return;
-      setState(() { _error = e.toString(); _loading = false; });
+      // Two requests run together; report the failing one's own message.
+      final cause = e is ParallelWaitError
+          ? (e.errors.$1 ?? e.errors.$2)?.error ?? e
+          : e;
+      setState(() { _error = cause.toString(); _loadFailed = true; _loading = false; });
     }
+  }
+
+  void _retry() {
+    setState(() { _loadFailed = false; _loading = true; });
+    _load();
   }
 
   Future<void> _pickLogo() async {
     final token = context.read<AuthState>().token;
     if (token == null) return;
     final result = await showImageSourcePicker(context,
-        orgSlug: widget.store.name, token: token, entityType: 'receipt');
+        orgSlug: _companySlug, token: token, entityType: 'receipt');
     if (result == null || !mounted) return;
     setState(() {
       _logoResourceId = result.resourceId;
@@ -102,7 +128,7 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
         'unpaidInvoiceTitle': _unpaidTitleCtrl.text.trim(),
         'paidInvoiceTitle': _paidTitleCtrl.text.trim(),
         if (_logoResourceId != null) 'logoResourceId': _logoResourceId,
-      }, token: token, storeId: widget.store.id);
+      }, token: token, storeId: widget.store?.id);
       if (!mounted) return;
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop(true);
@@ -161,7 +187,7 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
                                     .textTheme
                                     .headlineSmall
                                     ?.copyWith(fontWeight: FontWeight.w700)),
-                            Text(widget.store.label(),
+                            Text(widget.store?.label() ?? _companyName,
                                 style: TextStyle(fontSize: 13, color: scheme.outline)),
                           ],
                         ),
@@ -172,7 +198,7 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
                       ),
                       const SizedBox(width: 10),
                       FilledButton(
-                        onPressed: (_saving || _loading) ? null : _save,
+                        onPressed: (_saving || _loading || _loadFailed) ? null : _save,
                         child: _saving
                             ? const SizedBox(width: 18, height: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2))
@@ -185,6 +211,9 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
                 Expanded(
                   child: _loading
                       ? const Center(child: CircularProgressIndicator())
+                      : _loadFailed
+                      ? Center(
+                          child: FilledButton(onPressed: _retry, child: Text(context.l.retry)))
                       : ListView(
                           padding: const EdgeInsets.all(24),
                           children: [

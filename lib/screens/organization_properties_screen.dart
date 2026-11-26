@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
+import '../utils/locale_format.dart';
 import '../utils/number_format.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
@@ -1085,7 +1086,8 @@ class _PropertyEditorDialogState extends State<_PropertyEditorDialog> {
                 Text('${_known!['description']}',
                     style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
               if (_known!['constraints'] != null)
-                Text('${_known!['constraints']}', style: TextStyle(fontSize: 12, color: scheme.outline)),
+                Text(isolateLtr('${_known!['constraints']}'),
+                    style: TextStyle(fontSize: 12, color: scheme.outline)),
               if (_known!['default'] != null)
                 Text('Default: ${_known!['default']}',
                     style: TextStyle(fontSize: 12, color: scheme.outline)),

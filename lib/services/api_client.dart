@@ -374,6 +374,16 @@ class ApiClient {
 
   // ── Reports ───────────────────────────────────────────────────────────────
 
+  /// Per-terminal sales for the home page: today and the last 7 days. Newer
+  /// servers only (older ones answer 404).
+  Future<Map<String, dynamic>> getTerminalSales(String token, {int? storeId}) async {
+    final uri = _uri('/api/admin/dashboard/terminal-sales')
+        .replace(queryParameters: storeId != null ? {'storeId': '$storeId'} : null);
+    final resp = await _http.get(uri, headers: _headers(token: token));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   Future<List<Map<String, dynamic>>> getReportStores(String token) async {
     final resp = await _http.get(_uri('/api/admin/reports/stores'),
         headers: _headers(token: token));
