@@ -106,14 +106,17 @@ class AuthState extends ChangeNotifier {
     'VIEW_ORGANIZATION_AUDIT',
   };
   bool get _serverSplitsPermissions => _permissions.any(_splitKeys.contains);
-  bool get canViewReports => !_serverSplitsPermissions || hasPermission('VIEW_REPORTS');
+  // An older server is told apart by what it does send. No permissions at all
+  // means no access, not an older server.
+  bool get _olderServer => _permissions.isNotEmpty && !_serverSplitsPermissions;
+  bool get canViewReports => _olderServer || hasPermission('VIEW_REPORTS');
   bool get canViewInventoryReports =>
-      !_serverSplitsPermissions || hasPermission('VIEW_INVENTORY_REPORTS');
-  bool get canExportReports => !_serverSplitsPermissions || hasPermission('EXPORT_REPORTS');
+      _olderServer || hasPermission('VIEW_INVENTORY_REPORTS');
+  bool get canExportReports => _olderServer || hasPermission('EXPORT_REPORTS');
   bool get canManagePaymentMethods =>
-      !_serverSplitsPermissions || hasPermission('MANAGE_PAYMENT_METHODS');
+      _olderServer || hasPermission('MANAGE_PAYMENT_METHODS');
   bool get canManageIntegrations =>
-      !_serverSplitsPermissions || hasPermission('MANAGE_INTEGRATIONS');
+      _olderServer || hasPermission('MANAGE_INTEGRATIONS');
 
   // The server has one Odoo connection, owned by one company; it refuses the
   // others. Nothing says who the owner is, so one status call finds out.
