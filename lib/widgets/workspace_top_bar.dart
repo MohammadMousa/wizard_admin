@@ -179,7 +179,7 @@ class OrganizationChip extends StatelessWidget {
     final canPick = auth.isSuperAdmin && auth.organizations.isNotEmpty;
     final name = canPick
         ? (auth.actingOrganization?.name ?? context.l.pickOrganization)
-        : auth.appName;
+        : (auth.companyName ?? auth.appName);
     if (name.isEmpty) return const SizedBox.shrink();
     final colors = WizardColors.of(context);
     final chip = Container(

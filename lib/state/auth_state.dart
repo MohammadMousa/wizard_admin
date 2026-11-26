@@ -55,6 +55,31 @@ class AuthState extends ChangeNotifier {
   String _appName = 'Wizard';
   String get appName => _appName;
 
+  // The account's own company (none for a super admin).
+  String? _companyName;
+  String? get companyName => _companyName;
+
+  Future<void> _keepCompanyName(String? name) async {
+    _companyName = (name == null || name.isEmpty) ? null : name;
+    final prefs = await SharedPreferences.getInstance();
+    if (_companyName == null) {
+      await prefs.remove('admin_company_name');
+    } else {
+      await prefs.setString('admin_company_name', _companyName!);
+    }
+  }
+
+  /// Picks up a rename. An account that may not read it keeps the saved name.
+  Future<void> _refreshCompanyName() async {
+    final token = _token;
+    if (token == null || isSuperAdmin) return;
+    try {
+      final info = await ApiClient().getOrganizationInfo(token);
+      final name = info['name']?.toString();
+      if (name != null && name.isNotEmpty) await _keepCompanyName(name);
+    } catch (_) {}
+  }
+
   // Own profile picture (api level 5); loaded once per sign-in.
   int? _avatarResourceId;
   bool _avatarLoaded = false;
@@ -138,15 +163,16 @@ class AuthState extends ChangeNotifier {
     }
     if (_organizations.length == 1) {
       _setActing(_organizations.first);
-    } else if (_acting == null) {
-      // Survive a page reload: restore the last pick of this login.
-      final saved = (await SharedPreferences.getInstance()).getInt('admin_acting_org');
-      final match = _organizations.where((o) => o.id == saved).firstOrNull;
-      if (match != null) _setActing(match);
-    } else if (_acting != null && !_organizations.any((o) => o.id == _acting!.id)) {
+    } else if (_organizations.isEmpty) {
       _clearActing();
+    } else if (_acting == null || !_organizations.any((o) => o.id == _acting!.id)) {
+      // The company this username used last on this browser, else the first.
+      final saved = (await SharedPreferences.getInstance()).getInt(_actingOrgKey);
+      _setActing(_organizations.where((o) => o.id == saved).firstOrNull ?? _organizations.first);
     }
   }
+
+  String get _actingOrgKey => 'admin_acting_org_$_username';
 
   /// Re-reads the list and tells the screens (the refresh button).
   Future<void> refreshOrganizations() async {
@@ -157,7 +183,8 @@ class AuthState extends ChangeNotifier {
   /// Switches the organization the super-admin acts as.
   void selectOrganization(Organization org) {
     _setActing(org);
-    SharedPreferences.getInstance().then((p) => p.setInt('admin_acting_org', org.id));
+    final key = _actingOrgKey;
+    SharedPreferences.getInstance().then((p) => p.setInt(key, org.id));
     notifyListeners();
     refreshVat();
   }
@@ -178,6 +205,7 @@ class AuthState extends ChangeNotifier {
     _username = prefs.getString('admin_username');
     _appName = prefs.getString('admin_app_name') ?? _appName;
     _roleName = prefs.getString('admin_role');
+    _companyName = prefs.getString('admin_company_name');
     _permissions = (prefs.getStringList('admin_permissions') ?? const []).toSet();
     await _loadApiLevel();
     // The saved role and permissions are only a copy from the last login or
@@ -203,6 +231,7 @@ class AuthState extends ChangeNotifier {
     await loadOrganizations();
     await refreshVat();
     await _checkOdooAccess();
+    await _refreshCompanyName();
     notifyListeners();
   }
 
@@ -221,7 +250,9 @@ class AuthState extends ChangeNotifier {
     String? roleName,
     Set<String> permissions = const {},
     String? appName,
+    String? companyName,
   }) async {
+    await _keepCompanyName(companyName);
     if (appName != null && appName.isNotEmpty) {
       _appName = appName;
       (await SharedPreferences.getInstance()).setString('admin_app_name', appName);
@@ -244,6 +275,7 @@ class AuthState extends ChangeNotifier {
     await loadOrganizations();
     await refreshVat();
     await _checkOdooAccess();
+    await _refreshCompanyName();
     notifyListeners();
   }
 
@@ -269,6 +301,7 @@ class AuthState extends ChangeNotifier {
     await loadOrganizations();
     await refreshVat();
     await _checkOdooAccess();
+    await _refreshCompanyName();
     notifyListeners();
   }
 
@@ -295,6 +328,7 @@ class AuthState extends ChangeNotifier {
     _avatarLoaded = false;
     _vatEnabled = true;
     _odooBlocked = false;
+    _companyName = null;
     _clearActing();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('admin_token');
@@ -302,7 +336,7 @@ class AuthState extends ChangeNotifier {
     await prefs.remove('admin_role');
     await prefs.remove('admin_permissions');
     await prefs.remove('admin_permissions_level');
-    await prefs.remove('admin_acting_org'); // a new login starts with no pick
+    await prefs.remove('admin_company_name');
     notifyListeners();
     // Delete the session row on the server too (tokens never expire).
     if (oldToken != null) await ApiClient().logout(oldToken);
