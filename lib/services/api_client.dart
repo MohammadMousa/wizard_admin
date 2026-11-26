@@ -14,6 +14,7 @@ import '../models/branch_group.dart';
 import 'app_info.dart';
 import '../models/organization.dart';
 import '../models/store.dart';
+import '../models/subscription.dart';
 
 /// Server-enforced max page size for admin list/report endpoints
 /// (docs/inventory.md: "size (1–100, default 20)"). Requesting more is
@@ -2379,6 +2380,69 @@ class ApiClient {
     }
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
+
+  // ── Subscriptions (super admin) ───────────────────────────────────────────
+
+  Future<dynamic> _subscriptionCall(String method, String path, String token,
+      [Object? body]) async {
+    final uri = _uri('/api/admin/system/subscriptions$path');
+    final headers = _headers(token: token);
+    final encoded = body == null ? null : jsonEncode(body);
+    final resp = switch (method) {
+      'GET' => await _http.get(uri, headers: headers),
+      'PUT' => await _http.put(uri, headers: headers, body: encoded),
+      'PATCH' => await _http.patch(uri, headers: headers, body: encoded),
+      _ => await _http.post(uri, headers: headers, body: encoded),
+    };
+    if (resp.statusCode == 200 || resp.statusCode == 201) {
+      return resp.bodyBytes.isEmpty ? null : jsonDecode(utf8.decode(resp.bodyBytes));
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// `{enforced, companies: [...]}`.
+  Future<Map<String, dynamic>> getSubscriptions(String token) async =>
+      await _subscriptionCall('GET', '', token) as Map<String, dynamic>;
+
+  Future<List<SubscriptionPlan>> getSubscriptionPlans(String token) async => [
+        for (final p in await _subscriptionCall('GET', '/plans', token) as List)
+          SubscriptionPlan.fromJson(p as Map<String, dynamic>),
+      ];
+
+  /// A new plan, or with [id] only the fields sent.
+  Future<void> saveSubscriptionPlan(String token, Map<String, dynamic> body, {int? id}) =>
+      _subscriptionCall(id == null ? 'POST' : 'PATCH',
+          id == null ? '/plans' : '/plans/$id', token, body);
+
+  Future<Map<String, dynamic>> getSubscriptionSettings(String token) async =>
+      await _subscriptionCall('GET', '/settings', token) as Map<String, dynamic>;
+
+  Future<void> saveSubscriptionSettings(String token, Map<String, dynamic> body) =>
+      _subscriptionCall('PUT', '/settings', token, body);
+
+  /// Changes to plans and settings.
+  Future<List<Map<String, dynamic>>> getSubscriptionHistory(String token) async =>
+      (await _subscriptionCall('GET', '/history', token) as List).cast<Map<String, dynamic>>();
+
+  Future<SubscriptionDetail> getCompanySubscriptionDetail(String token, int org) async =>
+      SubscriptionDetail.fromJson(
+          await _subscriptionCall('GET', '/$org', token) as Map<String, dynamic>);
+
+  Future<void> changeSubscription(String token, int org, Map<String, dynamic> body) =>
+      _subscriptionCall('PATCH', '/$org', token, body);
+
+  /// Records a payment made outside Wizard. True when this form's payment had
+  /// already been saved, so nothing new was recorded.
+  Future<bool> recordSubscriptionPayment(
+      String token, int org, Map<String, dynamic> body) async {
+    final saved = await _subscriptionCall('POST', '/$org/payments', token, body);
+    return saved is Map && saved['alreadySaved'] == true;
+  }
+
+  /// trial, extend, suspend, resume, cancel and the two reversals.
+  Future<void> postSubscriptionAction(String token, int org, String path,
+          [Map<String, dynamic>? body]) =>
+      _subscriptionCall('POST', '/$org/$path', token, body);
 
   // ── Receipt info ──────────────────────────────────────────────────────────
 

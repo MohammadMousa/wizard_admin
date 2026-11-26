@@ -153,6 +153,7 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
           // Where companies are added, so a multi-company server always has it.
           if (auth.organizations.length > 1 || !DeploymentState.current.isSingleTenant)
             NavPage(Routes.organizations, l.navOrganizations, Icons.apartment_outlined),
+          NavPage(Routes.subscriptions, l.navSubscriptions, Icons.card_membership_outlined),
           NavPage(Routes.systemConfig, l.navSystemConfiguration, Icons.settings_applications_outlined),
         ],
         if (auth.canViewAudit) NavPage(Routes.systemAudit, l.navAudit, Icons.history_outlined),

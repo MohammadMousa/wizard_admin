@@ -37,6 +37,8 @@ const _orgFreeRoutes = {
   Routes.organizations,
   Routes.systemConfig,
   Routes.systemAudit,
+  Routes.subscriptions,
+  Routes.subscriptionCompany,
   Routes.profile,
 };
 
