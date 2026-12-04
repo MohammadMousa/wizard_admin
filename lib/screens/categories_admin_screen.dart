@@ -13,6 +13,7 @@ import '../widgets/error_dialog.dart';
 import '../widgets/category_card.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/framed_card.dart';
+import '../utils/localized_name.dart';
 
 /// Global categories screen — always shows categories for the root store (id=1).
 class CategoriesAdminScreen extends StatefulWidget {
@@ -67,7 +68,7 @@ class _CategoriesAdminScreenState extends State<CategoriesAdminScreen> {
 
   Future<void> _delete(Category cat) async {
     final token = context.read<AuthState>().token!;
-    final name = (cat.name['en'] ?? cat.name['ar'] ?? '').toString();
+    final name = (cat.name[uiLanguage] ?? cat.name['en'] ?? cat.name['ar'] ?? '').toString();
     final done = await confirmAndDelete(
       context,
       title: 'Delete category?',

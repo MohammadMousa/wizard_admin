@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -461,7 +462,7 @@ class _StocktakeDetailScreenState extends State<StocktakeDetailScreen> {
               for (final it in _items)
                 DataRow(cells: [
                   DataCell(Text(productNameFromRow(context, it))),
-                  DataCell(Text('${it['barcode'] ?? ''}')),
+                  DataCell(Text(isolate('${it['barcode'] ?? ''}'))),
                   DataCell(Text(fmtQty(it['expectedQuantity']))),
                   DataCell(editable
                       ? SizedBox(

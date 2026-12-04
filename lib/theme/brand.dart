@@ -6,6 +6,8 @@ class Brand {
   static const String fontUi = 'InstrumentSans';
   static const String fontDisplay = 'BricolageGrotesque';
   static const String fontArabic = 'IBMPlexSansArabic';
+  /// Only the Saudi Riyal sign (U+20C1); always last in the fallback list.
+  static const String fontRiyal = 'SaudiRiyal';
 
   static const Color saffron = Color(0xFFF4A62A);
   static const Color onSaffron = Color(0xFF2A1646);

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:provider/provider.dart';
 
 import '../models/store.dart';
@@ -125,8 +126,7 @@ class _InventoryStockScreenState extends State<InventoryStockScreen> {
 
   String _branchLabel(Map<String, dynamic> s) {
     final id = (s['id'] as num?)?.toInt();
-    final displayName = _storesById[id]?.displayName;
-    return displayName?['en'] ?? displayName?['ar'] ?? s['name']?.toString() ?? '';
+    return parseLocalizedName(_storesById[id]?.displayName, fallback: s['name']?.toString() ?? '');
   }
 
   String _categoryLabel(Map<String, dynamic> c) => c['name_en']?.toString() ?? '—';
@@ -496,19 +496,19 @@ _buildFilters(scheme),
                             DataCell(SizedBox(width: 180, child: Text(
                                 _rowLocationName(row) + (row['location_kind'] == 'WAREHOUSE' ? '  (${context.l.warehouse})' : ''),
                                 overflow: TextOverflow.ellipsis))),
-                            DataCell(SizedBox(width: 180, child: Text(_rowProductName(row), overflow: TextOverflow.ellipsis))),
+                            DataCell(SizedBox(width: 180, child: Text(isolate(_rowProductName(row)), overflow: TextOverflow.ellipsis))),
                             DataCell(Center(child: Text(fmtQty(row['quantity'])))),
                           ]);
                         }
                         if (_scope == 'BRANCHES') {
                           return DataRow(cells: [
                             DataCell(SizedBox(width: 140, child: Text(_rowBranchName(row), overflow: TextOverflow.ellipsis))),
-                            DataCell(SizedBox(width: 180, child: Text(_rowProductName(row), overflow: TextOverflow.ellipsis))),
+                            DataCell(SizedBox(width: 180, child: Text(isolate(_rowProductName(row)), overflow: TextOverflow.ellipsis))),
                             DataCell(Center(child: Text(fmtQty(row['quantity'])))),
                           ]);
                         }
                         return DataRow(cells: [
-                          DataCell(SizedBox(width: 220, child: Text(_rowProductName(row), overflow: TextOverflow.ellipsis))),
+                          DataCell(SizedBox(width: 220, child: Text(isolate(_rowProductName(row)), overflow: TextOverflow.ellipsis))),
                           DataCell(Center(child: Text(fmtQty(row['total_quantity'])))),
                         ]);
                       }).toList(),

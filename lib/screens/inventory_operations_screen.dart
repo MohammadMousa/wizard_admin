@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -174,7 +175,7 @@ class _InventoryOperationsScreenState extends State<InventoryOperationsScreen> {
   String _branchLabel(Map<String, dynamic> s) {
     final id = (s['id'] as num?)?.toInt();
     final displayName = _storesById[id]?.displayName;
-    return displayName?['en'] ?? displayName?['ar'] ?? s['name']?.toString() ?? '';
+    return displayName?[uiLanguage] ?? displayName?['en'] ?? displayName?['ar'] ?? s['name']?.toString() ?? '';
   }
 
   String _employeeLabel(Employee e) {
@@ -501,12 +502,12 @@ _buildFilters(scheme),
                             ? _dtFmt.format(DateTime.parse(row['date'].toString()).toLocal())
                             : '—';
                         return DataRow(cells: [
-                          DataCell(Text('${row['visit_id'] ?? '—'}')),
+                          DataCell(Text(isolate('${row['visit_id'] ?? '—'}'))),
                           DataCell(Text(dt)),
                           DataCell(SizedBox(width: 140, child: Text(_rowBranchName(row), overflow: TextOverflow.ellipsis))),
-                          DataCell(SizedBox(width: 160, child: Text(_rowProductName(row), overflow: TextOverflow.ellipsis))),
+                          DataCell(SizedBox(width: 160, child: Text(isolate(_rowProductName(row)), overflow: TextOverflow.ellipsis))),
                           DataCell(Center(child: Text(fmtCount(row['quantity'])))),
-                          DataCell(Text(_rowEmployeeName(row))),
+                          DataCell(Text(isolate(_rowEmployeeName(row)))),
                         ]);
                       }).toList(),
                     ),

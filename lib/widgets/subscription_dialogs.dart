@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n_ext.dart';
 import '../models/subscription.dart';
 import '../utils/locale_format.dart';
-import '../utils/number_format.dart';
 import '../utils/subscription_text.dart';
 import 'error_dialog.dart';
 
@@ -356,7 +355,7 @@ Future<bool> showPaymentDialog(BuildContext context,
         final ok = await confirmDialog(c,
             title: c.l.subRecordPayment,
             message: c.l.subConfirmPayment(
-                isolate('${fmtMoney(value)} ${currencyLabel(shownCurrency, languageOf(c))}'),
+                moneyText(value, shownCurrency, languageOf(c)),
                 billingText(c, billing),
                 isolate(companyName)),
             action: c.l.confirm);

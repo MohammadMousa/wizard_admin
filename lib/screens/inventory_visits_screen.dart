@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -70,12 +71,7 @@ class _InventoryVisitsScreenState extends State<InventoryVisitsScreen> {
   static final _dtFmt = DateFormat('yyyy-MM-dd HH:mm');
 
   static const _statuses = [null, 'ACTIVE', 'COMPLETED', 'CANCELLED'];
-  static const _statusLabels = {
-    null: 'Select Status',
-    'ACTIVE': 'Active',
-    'COMPLETED': 'Completed',
-    'CANCELLED': 'Cancelled',
-  };
+
 
   @override
   void initState() {
@@ -154,7 +150,7 @@ class _InventoryVisitsScreenState extends State<InventoryVisitsScreen> {
   String _branchLabel(Map<String, dynamic> s) {
     final id = (s['id'] as num?)?.toInt();
     final displayName = _storesById[id]?.displayName;
-    return displayName?['en'] ?? displayName?['ar'] ?? s['name']?.toString() ?? '';
+    return displayName?[uiLanguage] ?? displayName?['en'] ?? displayName?['ar'] ?? s['name']?.toString() ?? '';
   }
 
   String _employeeLabel(Employee e) {
@@ -365,7 +361,7 @@ _buildFilters(scheme),
             ),
             const SizedBox(width: 8),
             ],
-            IconButton(icon: const Icon(Icons.refresh_outlined), tooltip: 'Refresh', onPressed: _load),
+            IconButton(icon: const Icon(Icons.refresh_outlined), tooltip: context.l.refresh, onPressed: _load),
           ],
         ),
       );
@@ -401,10 +397,10 @@ _buildFilters(scheme),
           ),
           WizardFilterDropdown<String?>(
             value: _status,
-            hint: 'Select Status',
+            hint: context.l.selectStatus,
             items: _statuses.map((s) => DropdownMenuItem(
                   value: s,
-                  child: Text(_statusLabels[s] ?? s ?? 'Select Status'),
+                  child: Text(visitStatusLabel(context, s) ?? context.l.selectStatus),
                 )).toList(),
             onChanged: (v) { setState(() { _status = v; _page = 0; }); _recompute(); },
           ),
@@ -421,7 +417,7 @@ _buildFilters(scheme),
                   const SizedBox(width: 8),
                   Text(
                     _dateRange == null
-                        ? 'Select date range'
+                        ? context.l.selectDateRange
                         : '${_dispFmt.format(_dateRange!.start)}  –  ${_dispFmt.format(_dateRange!.end)}',
                     style: const TextStyle(fontSize: 13),
                   ),
@@ -491,7 +487,7 @@ _buildFilters(scheme),
                             ? _dtFmt.format(DateTime.parse(row['end_time'].toString()).toLocal())
                             : '—';
                         return DataRow(cells: [
-                          DataCell(Text(_rowEmployeeName(row))),
+                          DataCell(Text(isolate(_rowEmployeeName(row)))),
                           DataCell(Text(_rowBranchName(row))),
                           DataCell(_StatusChip(row['status']?.toString())),
                           DataCell(Text(start)),
@@ -558,9 +554,17 @@ class _StatusChip extends StatelessWidget {
         border: Border.all(color: bg.withValues(alpha: 0.4)),
       ),
       child: Text(
-        status?.toLowerCase() ?? '—',
+        visitStatusLabel(context, status) ?? '—',
         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: bg),
       ),
     );
   }
 }
+
+String? visitStatusLabel(BuildContext context, String? status) => switch (status) {
+      null => null,
+      'ACTIVE' => context.l.active,
+      'COMPLETED' => context.l.stCompleted,
+      'CANCELLED' => context.l.statusCancelled,
+      _ => status,
+    };

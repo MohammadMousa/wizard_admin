@@ -1,4 +1,5 @@
 import '../l10n/l10n_ext.dart';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +12,7 @@ import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/resource_picker_modal.dart';
 import '../widgets/error_dialog.dart';
+import '../utils/locale_format.dart';
 
 class ReceiptInfoEditScreen extends StatefulWidget {
   /// Receipt info belongs to the company. Without a branch, the server uses
@@ -35,8 +37,11 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
   final _addressCtrl   = TextEditingController();
   final _vatCtrl       = TextEditingController();
   final _crCtrl        = TextEditingController();
-  final _unpaidTitleCtrl = TextEditingController();
-  final _paidTitleCtrl   = TextEditingController();
+  // Invoice titles are stored as {"en":"…","ar":"…"}.
+  final _unpaidTitleArCtrl = TextEditingController();
+  final _unpaidTitleEnCtrl = TextEditingController();
+  final _paidTitleArCtrl   = TextEditingController();
+  final _paidTitleEnCtrl   = TextEditingController();
   int? _logoResourceId;
   String? _logoUrl;
 
@@ -53,8 +58,10 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
     _addressCtrl.dispose();
     _vatCtrl.dispose();
     _crCtrl.dispose();
-    _unpaidTitleCtrl.dispose();
-    _paidTitleCtrl.dispose();
+    _unpaidTitleArCtrl.dispose();
+    _unpaidTitleEnCtrl.dispose();
+    _paidTitleArCtrl.dispose();
+    _paidTitleEnCtrl.dispose();
     super.dispose();
   }
 
@@ -83,8 +90,8 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
       _addressCtrl.text      = info.addressText ?? '';
       _vatCtrl.text          = info.vatNumber ?? '';
       _crCtrl.text           = info.crNumber ?? '';
-      _unpaidTitleCtrl.text  = info.unpaidInvoiceTitle ?? '';
-      _paidTitleCtrl.text    = info.paidInvoiceTitle ?? '';
+      _splitTitle(info.unpaidInvoiceTitle, _unpaidTitleEnCtrl, _unpaidTitleArCtrl);
+      _splitTitle(info.paidInvoiceTitle, _paidTitleEnCtrl, _paidTitleArCtrl);
       _logoResourceId        = info.logoResourceId;
       setState(() => _loading = false);
     } catch (e) {
@@ -114,6 +121,31 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
     });
   }
 
+  /// Fills the two fields from a stored title: JSON {"en","ar"}, or an old
+  /// plain value, which goes into both.
+  static void _splitTitle(String? raw, TextEditingController en, TextEditingController ar) {
+    final v = (raw ?? '').trim();
+    if (v.startsWith('{')) {
+      try {
+        final m = jsonDecode(v);
+        if (m is Map) {
+          en.text = '${m['en'] ?? ''}';
+          ar.text = '${m['ar'] ?? ''}';
+          return;
+        }
+      } catch (_) {}
+    }
+    en.text = v;
+    ar.text = v;
+  }
+
+  /// Both empty saves '', so the default title applies; one empty takes the other.
+  static String _joinTitle(TextEditingController enCtrl, TextEditingController arCtrl) {
+    final en = enCtrl.text.trim(), ar = arCtrl.text.trim();
+    if (en.isEmpty && ar.isEmpty) return '';
+    return jsonEncode({'en': en.isEmpty ? ar : en, 'ar': ar.isEmpty ? en : ar});
+  }
+
   Future<void> _save() async {
     final token = context.read<AuthState>().token;
     if (token == null) return;
@@ -125,8 +157,8 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
         'addressText': _addressCtrl.text.trim(),
         'vatNumber': _vatCtrl.text.trim(),
         'crNumber': _crCtrl.text.trim(),
-        'unpaidInvoiceTitle': _unpaidTitleCtrl.text.trim(),
-        'paidInvoiceTitle': _paidTitleCtrl.text.trim(),
+        'unpaidInvoiceTitle': _joinTitle(_unpaidTitleEnCtrl, _unpaidTitleArCtrl),
+        'paidInvoiceTitle': _joinTitle(_paidTitleEnCtrl, _paidTitleArCtrl),
         if (_logoResourceId != null) 'logoResourceId': _logoResourceId,
       }, token: token, storeId: widget.store?.id);
       if (!mounted) return;
@@ -235,8 +267,8 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
                                                   fit: BoxFit.contain)
                                               : Icon(Icons.store_outlined, size: 48, color: scheme.onSurfaceVariant),
                                     ),
-                                    Positioned(
-                                      bottom: 0, right: 0,
+                                    PositionedDirectional(
+                                      bottom: 0, end: 0,
                                       child: CircleAvatar(radius: 16, backgroundColor: scheme.primary,
                                           child: Icon(Icons.edit, size: 16, color: scheme.onPrimary)),
                                     ),
@@ -245,29 +277,35 @@ class _ReceiptInfoEditScreenState extends State<ReceiptInfoEditScreen> {
                               ),
                             ),
                             const SizedBox(height: 28),
-                            _Section('Store Name'),
+                            _Section(context.l.riStoreName),
                             const SizedBox(height: 8),
-                            _Field(ctrl: _nameArCtrl, label: 'Arabic', rtl: true),
+                            _Field(ctrl: _nameArCtrl, label: context.l.arabicLabel, rtl: true),
                             const SizedBox(height: 10),
-                            _Field(ctrl: _nameEnCtrl, label: 'English'),
+                            _Field(ctrl: _nameEnCtrl, label: context.l.englishLabel),
                             const SizedBox(height: 20),
-                            _Section('Address'),
+                            _Section(context.l.address),
                             const SizedBox(height: 8),
-                            _Field(ctrl: _addressCtrl, label: 'Address text', maxLines: 3),
+                            _Field(ctrl: _addressCtrl, label: context.l.riAddressText, maxLines: 3),
                             const SizedBox(height: 20),
-                            _Section(context.watch<AuthState>().vatEnabled ? 'VAT & CR Numbers' : 'CR Number'),
+                            _Section(context.watch<AuthState>().vatEnabled ? context.l.riVatCr : context.l.riCrOnly),
                             const SizedBox(height: 8),
                             if (context.watch<AuthState>().vatEnabled) ...[
-                              _Field(ctrl: _vatCtrl, label: 'VAT number'),
+                              _Field(ctrl: _vatCtrl, label: context.l.riVatNumber),
                               const SizedBox(height: 10),
                             ],
-                            _Field(ctrl: _crCtrl, label: 'CR number'),
+                            _Field(ctrl: _crCtrl, label: context.l.riCrNumber),
                             const SizedBox(height: 20),
-                            _Section('Invoice Titles'),
+                            _Section(context.l.riUnpaidTitle),
                             const SizedBox(height: 8),
-                            _Field(ctrl: _unpaidTitleCtrl, label: 'Unpaid invoice title'),
+                            _Field(ctrl: _unpaidTitleArCtrl, label: context.l.arabicLabel, rtl: true, maxLength: 100),
                             const SizedBox(height: 10),
-                            _Field(ctrl: _paidTitleCtrl, label: 'Paid invoice title'),
+                            _Field(ctrl: _unpaidTitleEnCtrl, label: context.l.englishLabel, maxLength: 100),
+                            const SizedBox(height: 20),
+                            _Section(context.l.riPaidTitle),
+                            const SizedBox(height: 8),
+                            _Field(ctrl: _paidTitleArCtrl, label: context.l.arabicLabel, rtl: true, maxLength: 100),
+                            const SizedBox(height: 10),
+                            _Field(ctrl: _paidTitleEnCtrl, label: context.l.englishLabel, maxLength: 100),
 
                             const SizedBox(height: 32),
                           ],
@@ -295,15 +333,21 @@ class _Field extends StatelessWidget {
   final String label;
   final bool rtl;
   final int maxLines;
-  const _Field({required this.ctrl, required this.label, this.rtl = false, this.maxLines = 1});
+  final int? maxLength;
+  const _Field(
+      {required this.ctrl, required this.label, this.rtl = false, this.maxLines = 1, this.maxLength});
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => ContentDirection(
         controller: ctrl,
-        textDirection: rtl ? TextDirection.rtl : null,
-        maxLines: maxLines,
-        decoration: InputDecoration(
-          labelText: label,
-          alignLabelWithHint: maxLines > 1,
+        builder: (_, dir) => TextField(
+          controller: ctrl,
+          textDirection: dir ?? (rtl ? TextDirection.rtl : null),
+          maxLines: maxLines,
+          maxLength: maxLength,
+          decoration: InputDecoration(
+            labelText: label,
+            alignLabelWithHint: maxLines > 1,
+          ),
         ),
       );
 }

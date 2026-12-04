@@ -15,6 +15,7 @@ import '../services/api_client.dart';
 import '../state/auth_state.dart';
 import '../utils/localized_name.dart';
 import '../utils/number_format.dart';
+import '../utils/locale_format.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/product_image.dart';
@@ -104,7 +105,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(errors.isEmpty ? 'Import $name' : 'Import has errors'),
+        title: Text(errors.isEmpty ? context.l.productImportTitle(name) : context.l.productImportErrors),
         content: SizedBox(
           width: 520,
           child: Column(
@@ -140,7 +141,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(errors.isEmpty ? 'Cancel' : 'Close')),
+              child: Text(errors.isEmpty ? context.l.cancel : context.l.close)),
           if (errors.isEmpty)
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l.import_)),
         ],
@@ -350,7 +351,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   void _openCreate() {
     final orgSlug = _orgSlug;
     if (orgSlug == null) {
-      showErrorDialog(context, 'No organization found for this account');
+      showErrorDialog(context, context.l.noOrganization);
       return;
     }
     Navigator.of(context)
@@ -364,7 +365,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   void _openEdit(Map<String, dynamic> p) {
     final orgSlug = _orgSlug;
     if (orgSlug == null) {
-      showErrorDialog(context, 'No organization found for this account');
+      showErrorDialog(context, context.l.noOrganization);
       return;
     }
     Navigator.of(context)
@@ -472,7 +473,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   items: [
                     DropdownMenuItem(value: null, child: Text(context.l.selectCategory)),
                     ..._categories.map((c) {
-                      final name = (c.name['en'] ?? c.name['ar'] ?? '').toString();
+                      final name = (c.name[uiLanguage] ?? c.name['en'] ?? c.name['ar'] ?? '').toString();
                       return DropdownMenuItem(value: c, child: Text(name));
                     }),
                   ],
@@ -579,7 +580,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
               ? null
               : _categories
                   .where((c) => c.id == catId)
-                  .map((c) => (c.name['en'] ?? c.name['ar'] ?? '').toString())
+                  .map((c) => (c.name[uiLanguage] ?? c.name['en'] ?? c.name['ar'] ?? '').toString())
                   .firstOrNull;
           return _ProductCard(
             product: p,
@@ -649,8 +650,8 @@ class _ProductCard extends StatelessWidget {
     final imageId = product['imageResourceId'] as int?;
 
     final (statusBg, statusFg, statusLabel) = active
-        ? (Colors.green.shade50, Colors.green.shade700, 'Enabled')
-        : (Colors.red.shade50, Colors.red.shade700, 'Disabled');
+        ? (Colors.green.shade50, Colors.green.shade700, context.l.enabled)
+        : (Colors.red.shade50, Colors.red.shade700, context.l.disabled);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
@@ -726,7 +727,7 @@ class _ProductCard extends StatelessWidget {
                           ),
                         ),
                       Flexible(
-                        child: Text('SAR ${fmtMoney(price)}',
+                        child: Text(riyalText(price),
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 fontSize: view.priceSize,
@@ -745,8 +746,8 @@ class _ProductCard extends StatelessWidget {
                           ),
                           child: Text(
                             (price as num) == (product['priceWithVat'] as num)
-                                ? 'incl. VAT'
-                                : 'excl. VAT',
+                                ? context.l.inclVat
+                                : context.l.exclVat,
                             style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
                           ),
                         ),

@@ -24,6 +24,7 @@ import '../widgets/wizard_filter_controls.dart';
 import '../widgets/wizard_pagination_bar.dart';
 import '../utils/locale_format.dart';
 import '../utils/number_format.dart';
+import '../utils/localized_name.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -47,7 +48,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   // Sort
   int  _sortCol = 0;
-  Set<String> _hidden = {'sub', 'vat', 'synced'};
+  /// Hidden until picked, so the default set fits a laptop screen.
+  static const _defaultHidden = {'sub', 'vat', 'synced', 'kiosk', 'payref'};
+  Set<String> _hidden = {..._defaultHidden};
+  final _gridScroll = ScrollController();
   bool get _vatOn => context.read<AuthState>().vatEnabled;
   static const _hiddenPrefKey = 'orders_hidden_columns';
   bool _sortAsc = false;
@@ -85,16 +89,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
   static final _numFmt  = NumberFormat('#,##0.00');
 
   static const _statuses = [null, 'PAID', 'CREATED', 'PENDING', 'CANCELLED'];
-  static const _statusLabels = {
-    null: 'Select Status',
-    'PAID': 'Paid',
-    'CREATED': 'Created',
-    'PENDING': 'Pending',
-    'CANCELLED': 'Cancelled',
-  };
+  String _statusLabel(String? s) => orderStatusLabel(context, s) ?? context.l.selectStatus;
 
   @override
   void dispose() {
+    _gridScroll.dispose();
     _refCtrl.dispose();
     super.dispose();
   }
@@ -263,22 +262,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   String _branchLabel(Map<String, dynamic> s) {
     final id = (s['id'] as num?)?.toInt();
-    final displayName = _storesById[id]?.displayName;
-    return displayName?['en'] ?? displayName?['ar'] ?? s['name']?.toString() ?? '';
+    return parseLocalizedName(_storesById[id]?.displayName, fallback: s['name']?.toString() ?? '');
   }
 
   String _parseBranchName(Map<String, dynamic> row) {
-    final raw = row['branch_display_name'];
-    if (raw != null) {
-      try {
-        final m = (raw is Map)
-            ? Map<String, dynamic>.from(raw)
-            : Map<String, dynamic>.from(jsonDecode(raw.toString()) as Map);
-        final name = (m['en'] ?? m['ar'] ?? '').toString().trim();
-        if (name.isNotEmpty) return name;
-      } catch (_) {}
-    }
-    return row['branch_name']?.toString() ?? '—';
+    return parseLocalizedName(row['branch_display_name'], fallback: row['branch_name']?.toString() ?? '—');
   }
 
   Future<void> _pickDateRange() async {
@@ -390,7 +378,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             '<td>${_fmtNum(r['total_amount'])}</td>'
             '<td>${r['payment_type'] ?? '—'}</td>'
             '<td>${r['status'] ?? ''}</td>'
-            '<td>${r['synced'] == true ? 'Yes' : 'No'}</td>'
+            '<td>${r['synced'] == true ? context.l.yes : context.l.no}</td>'
             '</tr>';
       }).join();
       final htmlContent = '''<!DOCTYPE html><html><head><title>Orders</title>
@@ -409,8 +397,8 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
   String _colLabel(_OrderCol c) => switch (c.id) {
       'id' => context.l.colId,
       'branch' => context.l.branch,
-      'kiosk' => 'Kiosk',
-      'posterminal' => context.l.terminal,
+      'kiosk' => context.l.kioskLabel,
+      'posterminal' => context.l.posTerminal,
       'cashier' => context.l.cashier,
       'payref' => context.l.paymentRef,
       'date' => context.l.date,
@@ -667,7 +655,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
             hint: context.l.selectStatus,
             items: _statuses.map((s) => DropdownMenuItem(
                   value: s,
-                  child: Text(_statusLabels[s] ?? s ?? 'Select Status'),
+                  child: Text(_statusLabel(s)),
                 )).toList(),
             onChanged: (v) { setState(() { _status = v; _page = 0; }); _load(); },
           ),
@@ -697,7 +685,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
               hint: context.l.selectPaymentMethod,
               items: [
                 DropdownMenuItem(value: null, child: Text(context.l.selectPaymentMethod)),
-                ..._paymentMethods.map((m) => DropdownMenuItem(value: m, child: Text(m))),
+                ..._paymentMethods.map((m) => DropdownMenuItem(value: m, child: Text(paymentProviderLabel(m, context.l)))),
               ],
               onChanged: (v) { setState(() { _paymentType = v; _page = 0; }); _load(); },
             ),
@@ -727,7 +715,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                   const SizedBox(width: 8),
                   Text(
                     _dateRange == null
-                        ? 'Select date range'
+                        ? context.l.selectDateRange
                         : '${_dispFmt.format(_dateRange!.start)}  –  ${_dispFmt.format(_dateRange!.end)}',
                     style: const TextStyle(fontSize: 13),
                   ),
@@ -746,10 +734,10 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
     if (MediaQuery.sizeOf(context).width < kNarrowWidth) {
       // Phones: the four totals in a 2 x 2 grid.
       final tiles = [
-        (Icons.receipt_long_outlined, '${s['total_orders'] ?? 0}', 'Number of orders'),
-        (Icons.attach_money_outlined, _fmtNum(s['sub_total']), 'Sub-Total'),
-        if (_vatOn) (Icons.percent_outlined, _fmtNum(s['vat']), 'VAT'),
-        (Icons.paid_outlined, _fmtNum(s['total']), 'Total'),
+        (Icons.receipt_long_outlined, '${s['total_orders'] ?? 0}', context.l.numberOfOrders),
+        (Icons.attach_money_outlined, riyalText(s['sub_total']), context.l.subTotal),
+        if (_vatOn) (Icons.percent_outlined, riyalText(s['vat']), context.l.vat),
+        (Icons.paid_outlined, riyalText(s['total']), context.l.total),
       ];
       return Container(
         margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
@@ -786,10 +774,10 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
           Text(context.l.total, style: TextStyle(fontWeight: FontWeight.w700,
               fontSize: 13, color: scheme.outline)),
           const SizedBox(width: 24),
-          _SumTile(Icons.receipt_long_outlined, '${s['total_orders'] ?? 0}', 'Number of orders'),
-          _SumTile(Icons.attach_money_outlined,  _fmtNum(s['sub_total']),    'Sub-Total'),
-          if (_vatOn) _SumTile(Icons.percent_outlined,       _fmtNum(s['vat']),          'VAT'),
-          _SumTile(Icons.paid_outlined,          _fmtNum(s['total']),        'Total'),
+          _SumTile(Icons.receipt_long_outlined, '${s['total_orders'] ?? 0}', context.l.numberOfOrders),
+          _SumTile(Icons.attach_money_outlined,  riyalText(s['sub_total']),    context.l.subTotal),
+          if (_vatOn) _SumTile(Icons.percent_outlined,       riyalText(s['vat']),          context.l.vat),
+          _SumTile(Icons.paid_outlined,          riyalText(s['total']),        context.l.total),
         ],
       ),
     );
@@ -858,7 +846,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
             TextButton(
               onPressed: () {
                 setSt(() {});
-                setState(() => _hidden = {'sub', 'vat', 'synced'});
+                setState(() => _hidden = {..._defaultHidden});
                 _saveHiddenColumns();
               },
               child: Text(context.l.reset),
@@ -894,8 +882,15 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
           if (_loading) const LinearProgressIndicator(),
           Expanded(
             child: LayoutBuilder(
-              builder: (_, constraints) => SingleChildScrollView(
+              // A visible bar: columns wider than the page scroll sideways.
+              builder: (_, constraints) => Scrollbar(
+                controller: _gridScroll,
+                thumbVisibility: true,
+                notificationPredicate: (n) => n.depth == 0,
+                child: SingleChildScrollView(
+                controller: _gridScroll,
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(bottom: 12),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minWidth: constraints.maxWidth),
                   child: SingleChildScrollView(
@@ -918,20 +913,20 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                           return Text('#${row['display_id'] ?? ''}');
                         case 'did':
                           return Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text('${row['order_reference'] ?? '—'}',
+                            Text(isolate('${row['order_reference'] ?? '—'}'),
                                 style: TextStyle(
                                     color: row['order_reference'] == null ? scheme.outline : null)),
                             if (row['offline_pushed'] == true) ...[
                               const SizedBox(width: 6),
-                              const Tooltip(
-                                message: 'Taken offline: created and paid on a terminal without the server, then sent later.',
+                              Tooltip(
+                                message: context.l.orderTakenOfflineHelp,
                                 child: Icon(Icons.cloud_off_outlined, size: 16, color: Colors.indigo),
                               ),
                             ],
                             if (row['price_differs'] == true) ...[
                               const SizedBox(width: 6),
-                              const Tooltip(
-                                message: 'Price differs: prices or tax rate on the terminal differed from the server when it was sent.',
+                              Tooltip(
+                                message: context.l.orderPriceDiffersHelp,
                                 child: Icon(Icons.price_change_outlined, size: 16, color: Colors.orange),
                               ),
                             ],
@@ -939,23 +934,23 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                         case 'branch':
                           return SizedBox(width: 140, child: Text(_parseBranchName(row), overflow: TextOverflow.ellipsis));
                         case 'kiosk':
-                          return SizedBox(width: 100, child: Text('${row['kiosk'] ?? '—'}', overflow: TextOverflow.ellipsis));
+                          return SizedBox(width: 100, child: Text(isolate('${row['kiosk'] ?? '—'}'), overflow: TextOverflow.ellipsis));
                         case 'posterminal':
-                          return SizedBox(width: 120, child: Text('${row['terminal_name'] ?? '—'}', overflow: TextOverflow.ellipsis));
+                          return SizedBox(width: 120, child: Text(isolate('${row['terminal_name'] ?? '—'}'), overflow: TextOverflow.ellipsis));
                         case 'cashier':
-                          return SizedBox(width: 120, child: Text('${row['cashier_name'] ?? '—'}', overflow: TextOverflow.ellipsis));
+                          return SizedBox(width: 120, child: Text(isolate('${row['cashier_name'] ?? '—'}'), overflow: TextOverflow.ellipsis));
                         case 'payref':
                           return SizedBox(width: 130, child: Text('${row['ref'] ?? '—'}', overflow: TextOverflow.ellipsis));
                         case 'date':
                           return Text(dt);
                         case 'sub':
-                          return Text(_fmtNum(row['subtotal_amount']), textAlign: TextAlign.right);
+                          return Text(moneyText(row['subtotal_amount'], '${row['currency'] ?? ''}', languageOf(context)), textAlign: TextAlign.right);
                         case 'vat':
-                          return Text(_fmtNum(row['tax_amount']), textAlign: TextAlign.right);
+                          return Text(moneyText(row['tax_amount'], '${row['currency'] ?? ''}', languageOf(context)), textAlign: TextAlign.right);
                         case 'total':
-                          return Text(_fmtNum(row['total_amount']), textAlign: TextAlign.right);
+                          return Text(moneyText(row['total_amount'], '${row['currency'] ?? ''}', languageOf(context)), textAlign: TextAlign.right);
                         case 'paytype':
-                          return Text('${row['payment_type'] ?? '—'}');
+                          return Text(paymentProviderLabel(row['payment_type'], context.l));
                         case 'status':
                           return _StatusChip(row['status']?.toString());
                         case 'synced':
@@ -976,6 +971,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                   ),
                 ),
               ),
+              ),
             ),
           ),
           Divider(height: 1, color: scheme.outlineVariant),
@@ -990,7 +986,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                 Text(
                   _totalCount == 0
                       ? context.l.noEntries
-                      : 'Showing $from–$to of $_totalCount entries',
+                      : context.l.showingEntries('$from', '$to', '$_totalCount'),
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
                 WizardPageSizeSelector(
@@ -1023,7 +1019,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
           ? null
           : '${AppConfig.apiBaseUrl}/api/invoices/$orderId${lang != null ? '?lang=$lang' : ''}';
       return Tooltip(
-        message: lang == null ? 'Open invoice (English)' : 'Open invoice (Arabic)',
+        message: lang == null ? context.l.openInvoiceEn : context.l.openInvoiceAr,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: url == null ? null : () => html.window.open(url, '_blank'),
@@ -1079,7 +1075,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
             final shown = ((i['lineTotal'] as num?) ?? 0) - ((i['discountAmount'] as num?) ?? 0);
             return (shown - ((net as num) + (tax as num))).abs() < 0.01;
           });
-          final vatNote = withVat ? 'incl. VAT' : 'excl. VAT';
+          final vatNote = withVat ? context.l.inclVat : context.l.exclVat;
           // An old invoice made while the company charged VAT keeps its tax.
           final showTax = _vatOn || taxRate > 0;
           final currency = (order?['currency'] as String?)?.toUpperCase() ?? '';
@@ -1090,13 +1086,13 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('Order Products${order?['displayId'] != null ? ' — #${order!['displayId']}' : ''}${order?['orderReference'] != null ? ' (${order!['orderReference']})' : ''}'),
+                Text('${context.l.orderProductsTitle}${order?['displayId'] != null ? ' — #${order!['displayId']}' : ''}${order?['orderReference'] != null ? ' (${order!['orderReference']})' : ''}'),
                 if (order?['offlinePushed'] == true)
-                  _orderFlag('Taken offline', Colors.indigo,
-                      'Created and paid on a terminal without the server, then sent later.'),
+                  _orderFlag(context.l.orderTakenOffline, Colors.indigo,
+                      context.l.orderTakenOfflineHelp),
                 if (order?['priceDiffers'] == true)
-                  _orderFlag('Price differs', Colors.orange,
-                      'Prices or tax rate on the terminal differed from the server when it was sent.'),
+                  _orderFlag(context.l.orderPriceDiffers, Colors.orange,
+                      context.l.orderPriceDiffersHelp),
               ],
             ),
             content: SizedBox(
@@ -1115,14 +1111,14 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                               DataColumn(label: Text(context.l.description)),
                               DataColumn(label: Text(context.l.barcode)),
                               DataColumn(numeric: true, label: Text(context.l.qty)),
-                              DataColumn(numeric: true, label: Text(showTax ? 'Unit Price ($vatNote)' : 'Unit Price')),
+                              DataColumn(numeric: true, label: Text(showTax ? context.l.unitPriceVat(vatNote) : context.l.unitPrice)),
                               if (showTax) DataColumn(numeric: true, label: Text(context.l.tax)),
                               DataColumn(numeric: true, label: Text(showTax ? context.l.totalInclVat : context.l.total)),
                             ],
                             rows: items.map((item) {
                               final name = item['name'];
                               final label = name is Map
-                                  ? ((name['en'] ?? name['ar'] ?? '') as String)
+                                  ? ((name[uiLanguage] ?? name['en'] ?? name['ar'] ?? '') as String)
                                   : '${name ?? ''}';
                               // Tax and the final amount come from the server's per-line
                               // net and tax; only a backend without them is worked out here.
@@ -1136,11 +1132,11 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                                   : lineTotal + tax;
                               return DataRow(cells: [
                                 DataCell(SizedBox(width: 220, child: Text(label, overflow: TextOverflow.ellipsis, maxLines: 1))),
-                                DataCell(SizedBox(width: 110, child: Text('${item['barcode'] ?? ''}', overflow: TextOverflow.ellipsis, maxLines: 1))),
+                                DataCell(SizedBox(width: 110, child: Text(isolate('${item['barcode'] ?? ''}'), overflow: TextOverflow.ellipsis, maxLines: 1))),
                                 DataCell(Text(fmtQty(item['quantity']))),
-                                DataCell(Text('${fmtMoney(item['unitPrice'])} $currency')),
-                                if (showTax) DataCell(Text('${fmtMoney(tax)} $currency')),
-                                DataCell(Text('${fmtMoney(total)} $currency')),
+                                DataCell(Text(moneyText(item['unitPrice'], currency, languageOf(context)))),
+                                if (showTax) DataCell(Text(moneyText(tax, currency, languageOf(context)))),
+                                DataCell(Text(moneyText(total, currency, languageOf(context)))),
                               ]);
                             }).toList(),
                             ),
@@ -1199,7 +1195,7 @@ class _StatusChip extends StatelessWidget {
         border: Border.all(color: bg.withValues(alpha: 0.4)),
       ),
       child: Text(
-        status?.toLowerCase() ?? '—',
+        orderStatusLabel(context, status) ?? '—',
         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: bg),
       ),
     );
@@ -1223,7 +1219,7 @@ class _SyncChip extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Text(
-        synced ? 'Yes' : 'No',
+        synced ? context.l.yes : context.l.no,
         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
       ),
     );
@@ -1356,3 +1352,13 @@ class _OrderCol {
   const _OrderCol(this.id, this.label, this.key,
       {this.numeric = false, this.fixed = false, this.tip});
 }
+
+/// Translated order status; null for no status (the filter's "all").
+String? orderStatusLabel(BuildContext context, String? status) => switch (status) {
+      null => null,
+      'PAID' => context.l.statusPaid,
+      'CREATED' => context.l.statusCreated,
+      'PENDING' => context.l.statusPending,
+      'CANCELLED' => context.l.statusCancelled,
+      _ => status,
+    };

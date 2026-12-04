@@ -15,6 +15,8 @@ import '../widgets/admin_sidebar.dart';
 import '../widgets/reset_pin_dialog.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/framed_card.dart';
+import '../utils/locale_format.dart';
+import '../utils/branch_names.dart';
 
 class DevicesScreen extends StatefulWidget {
   const DevicesScreen({super.key});
@@ -39,6 +41,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
     final token = context.read<AuthState>().token;
     if (token == null) { _redirectLogin(); return; }
     try {
+      await ApiClient().ensureBranchNames(token);
       final list = await ApiClient().getDevices(token);
       if (!mounted) return;
       setState(() { _devices = list; _loading = false; });
@@ -96,7 +99,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       final n = await ApiClient().signOutDevice(d.id, token: token);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(n > 0 ? 'Device signed out.' : 'Device had no active session.')),
+          SnackBar(content: Text(n > 0 ? context.l.deviceSignedOut : context.l.deviceNoSession)),
         );
       }
     } on ApiException catch (err) {
@@ -306,13 +309,38 @@ class _DeviceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final d = device;
+    final l = context.l;
+    final muted = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
+    final isPos = d.deviceType == 'POS';
+    final typeLabel = isPos ? l.posLabel : l.kioskLabel;
+    // The sign-in name ("pos-3f9a") means nothing to an owner: without a given
+    // name, a numbered terminal reads "POS 02".
+    final name = (d.name ?? '').trim().isNotEmpty
+        ? d.name!.trim()
+        : d.deviceNo != null
+            ? l.terminalNumbered(typeLabel, d.deviceNo.toString().padLeft(2, '0'))
+            : d.username;
+    // Newer terminals report when they were last seen; older ones only their
+    // last sync.
+    final seen = d.lastSeenAt ??
+        ([d.lastPullAt, d.lastPushAt].whereType<DateTime>().fold<DateTime?>(
+            null, (a, b) => a == null || b.isAfter(a) ? b : a));
+    final details = [
+      l.signInName(d.username),
+      if (d.deviceKey != null) l.keyLabel('${d.deviceKey}'),
+      if (d.appVersion != null) l.appVersionLabel(d.appVersion!),
+      if (d.lastPullAt != null) l.lastPull(numericDateTime(d.lastPullAt!.toLocal())),
+      if (d.lastPushAt != null) l.lastPush(numericDateTime(d.lastPushAt!.toLocal())),
+      if (d.pendingOrders != null) l.pendingOrders('${d.pendingOrders}'),
+    ].join('\n');
     return FramedCard(
       child: Row(
           children: [
             CircleAvatar(
-              radius: 24,
-              backgroundColor: Colors.deepPurple.withValues(alpha: 0.15),
-              child: const Icon(Icons.tv_outlined, color: Colors.deepPurple),
+              radius: 22,
+              backgroundColor: scheme.primary.withValues(alpha: 0.12),
+              child: Icon(isPos ? Icons.point_of_sale_outlined : Icons.tv_outlined,
+                  color: scheme.primary, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -320,66 +348,40 @@ class _DeviceCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    Text(d.displayName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                    _Badge(d.deviceType, Colors.deepPurple),
-                    if (d.deviceNo != null)
-                      _Badge('Device ${d.deviceNo.toString().padLeft(2, '0')}', Colors.teal),
-                    if (d.selfRegistered) _Badge(context.l.selfRegistered, Colors.blue),
+                    Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                    _Badge(typeLabel, scheme.primary),
                     if (d.status != null)
                       _statusBadge(context, d.status!)
-                    else if (!d.enabled)
-                      _Badge('Disabled', Colors.grey),
-                    if (d.isLocked) ...[
-                        _Badge(
-                          'Locked until ${DateFormat('h:mm a').format(d.lockedUntil!.toLocal())}',
-                          Colors.red),
-                    ],
+                    else
+                      d.enabled ? _Badge(l.statusActive, Colors.green) : _Badge(l.statusDisabled, Colors.grey),
+                    if (d.isLocked)
+                      _Badge(l.lockedUntil(numericDateTime(d.lockedUntil!.toLocal())), Colors.red),
                   ]),
-                  if (d.displayName != d.username) ...[
-                    const SizedBox(height: 2),
-                    Text('@${d.username}', style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
-                  ],
                   const SizedBox(height: 4),
-                  Wrap(spacing: 8, children: [
-                    if (d.storeName != null)
-                      Text(d.storeName!, style: TextStyle(fontSize: 12, color: scheme.outline)),
-                    if (d.deviceKey != null)
-                      Text(context.l.keyLabel('${d.deviceKey}'), style: TextStyle(fontSize: 11, color: scheme.outline)),
-                  ]),
-                  if (d.status != null) ...[
+                  Text(
+                    [
+                      d.storeName == null && d.storeId == null
+                          ? l.noBranch
+                          : branchName(d.storeName, id: d.storeId),
+                      seen == null ? l.neverSeen : l.lastSeenAt(numericDateTime(seen.toLocal())),
+                    ].join('  ·  '),
+                    style: muted,
+                  ),
+                  if ((d.failedOrders ?? 0) > 0) ...[
                     const SizedBox(height: 4),
-                    Wrap(spacing: 12, children: [
-                      Text(
-                          d.lastSeenAt == null
-                              ? context.l.neverSeen
-                              : context.l.lastSeenAt(_syncFmt.format(d.lastSeenAt!.toLocal())),
-                          style: TextStyle(fontSize: 11, color: scheme.outline)),
-                      if (d.appVersion != null)
-                        Text(context.l.appVersionLabel(d.appVersion!),
-                            style: TextStyle(fontSize: 11, color: scheme.outline)),
-                    ]),
-                  ],
-                  if (d.lastPullAt != null || d.lastPushAt != null || d.pendingOrders != null || d.failedOrders != null) ...[
-                    const SizedBox(height: 4),
-                    Wrap(spacing: 12, children: [
-                      if (d.lastPullAt != null)
-                        Text(context.l.lastPull(_syncFmt.format(d.lastPullAt!.toLocal())),
-                            style: TextStyle(fontSize: 11, color: scheme.outline)),
-                      if (d.lastPushAt != null)
-                        Text(context.l.lastPush(_syncFmt.format(d.lastPushAt!.toLocal())),
-                            style: TextStyle(fontSize: 11, color: scheme.outline)),
-                      if (d.pendingOrders != null)
-                        Text(context.l.pendingOrders('${d.pendingOrders}'),
-                            style: TextStyle(fontSize: 11, color: scheme.outline)),
-                      if (d.failedOrders != null)
-                        Text(context.l.failedOrders('${d.failedOrders}'),
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: d.failedOrders! > 0 ? FontWeight.w700 : FontWeight.w400,
-                                color: d.failedOrders! > 0 ? Colors.red : scheme.outline)),
-                    ]),
+                    Text(l.failedOrders('${d.failedOrders}'),
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700, color: Colors.red)),
                   ],
                 ],
+              ),
+            ),
+            Tooltip(
+              message: details,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(Icons.info_outline, size: 18, color: scheme.outline,
+                    semanticLabel: l.terminalDetails),
               ),
             ),
             PopupMenuButton<String>(
@@ -401,7 +403,7 @@ class _DeviceCard extends StatelessWidget {
                   if (d.status != 'revoked')
                     PopupMenuItem(value: 'revoke', child: Text(context.l.revokeAction)),
                 ],
-                PopupMenuItem(value: 'toggle', child: Text(d.enabled ? 'Disable' : 'Enable')),
+                PopupMenuItem(value: 'toggle', child: Text(d.enabled ? context.l.disableAction : context.l.enableAction)),
                 PopupMenuItem(value: 'resetPin', child: Text(context.l.resetPin)),
                 PopupMenuItem(value: 'sessions', child: Text(context.l.sessions)),
                 PopupMenuItem(value: 'signOut', child: Text(context.l.signOutAction)),
@@ -415,7 +417,6 @@ class _DeviceCard extends StatelessWidget {
   }
 }
 
-final _syncFmt = DateFormat('yyyy-MM-dd HH:mm');
 
 class _Badge extends StatelessWidget {
   final String label;
@@ -519,7 +520,7 @@ class _DeviceSessionsDialogState extends State<_DeviceSessionsDialog> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(context.l.disconnectSelectedQ),
-        content: Text('Disconnect ${refs.length} session(s)? Those kiosks will get signed out and need to log in again on their next action.'),
+        content: Text(context.l.disconnectSessionsBody('${refs.length}')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l.cancel)),
           FilledButton(
@@ -570,7 +571,7 @@ class _DeviceSessionsDialogState extends State<_DeviceSessionsDialog> {
       final n = await ApiClient().signOutDevice(widget.device.id, token: token);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(n > 0 ? 'Signed out $n session(s).' : 'No active session.')),
+          SnackBar(content: Text(n > 0 ? context.l.signedOutSessions('$n') : context.l.noActiveSession)),
         );
       }
       await _load();
@@ -635,7 +636,7 @@ class _DeviceSessionsDialogState extends State<_DeviceSessionsDialog> {
                                   : '—';
                               final lastSeen = s['lastSeenAt'] != null
                                   ? _dtFmt.format(DateTime.parse(s['lastSeenAt'].toString()).toLocal())
-                                  : 'Never used';
+                                  : context.l.neverUsed;
                               final ref = s['ref'].toString();
                               return DataRow(cells: [
                                 DataCell(Checkbox(
@@ -650,9 +651,9 @@ class _DeviceSessionsDialogState extends State<_DeviceSessionsDialog> {
                                             }
                                           }),
                                 )),
-                                DataCell(isLatest ? const _Badge('Current', Colors.green) : const SizedBox.shrink()),
+                                DataCell(isLatest ? _Badge(context.l.currentLabel, Colors.green) : const SizedBox.shrink()),
                                 DataCell(Text(sessionInfoText(s['info']))),
-                                DataCell(Text(s['storeName']?.toString() ?? '—')),
+                                DataCell(Text(branchName(s['storeName'], id: s['storeId']))),
                                 DataCell(Text(s['appVersion']?.toString() ?? '—')),
                                 DataCell(Text(created)),
                                 DataCell(Text(lastSeen)),

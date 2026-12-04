@@ -14,6 +14,8 @@ import '../widgets/error_dialog.dart';
 import '../widgets/wizard_date_picker.dart';
 import '../widgets/wizard_filter_controls.dart';
 import '../widgets/wizard_pagination_bar.dart';
+import '../utils/locale_format.dart';
+import '../utils/branch_names.dart';
 
 /// Cashier shifts: the cash drawer from opening float to the closing count.
 class ShiftsScreen extends StatefulWidget {
@@ -97,6 +99,8 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
       _redirectLogin();
       return;
     }
+    await ApiClient().ensureBranchNames(token);
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -252,10 +256,10 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
                     child: Wrap(spacing: 24, runSpacing: 4, children: [
                       Text('${l.shSummaryShifts}: ${fmtCount(_summary!['shifts'])}'),
                       Text('${l.shSummaryOpen}: ${fmtCount(_summary!['openShifts'])}'),
-                      Text('${l.shSummaryDiff}: ${fmtMoney(_summary!['variance'])}',
+                      Text('${l.shSummaryDiff}: ${riyalSignedText((_summary!['variance'] as num?) ?? 0)}',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text('${l.shSummaryShort}: ${fmtCount(_summary!['shortShifts'])} (${fmtMoney(_summary!['shortAmount'])})'),
-                      Text('${l.shSummaryOver}: ${fmtCount(_summary!['overShifts'])} (${fmtMoney(_summary!['overAmount'])})'),
+                      Text('${l.shSummaryShort}: ${fmtCount(_summary!['shortShifts'])} (${riyalText(_summary!['shortAmount'])})'),
+                      Text('${l.shSummaryOver}: ${fmtCount(_summary!['overShifts'])} (${riyalText(_summary!['overAmount'])})'),
                     ]),
                   ),
                 Expanded(child: _table(scheme)),
@@ -278,6 +282,22 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
     );
   }
 
+  /// Date over time, so the two date columns stay narrow.
+  Widget _whenCell(dynamic v) {
+    final t = _when(v);
+    final i = t.indexOf(' ');
+    if (i < 0) return Text(t);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(isolateLtr(t.substring(0, i))),
+        Text(isolateLtr(t.substring(i + 1)),
+            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ],
+    );
+  }
+
   Widget _table(ColorScheme scheme) {
     final l = context.l;
     final head = const TextStyle(fontWeight: FontWeight.w600);
@@ -290,19 +310,18 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
         onSelectChanged: (_) => _showDetail(id),
         cells: [
           DataCell(Text('#$id')),
-          DataCell(Text('${r['storeName'] ?? '—'}')),
-          DataCell(Text('${r['terminalName'] ?? '—'}')),
-          DataCell(Text('${r['cashierName'] ?? '—'}')),
+          DataCell(Text(branchName(r['storeName'], id: r['storeId']))),
+          DataCell(Text(isolate('${r['terminalName'] ?? '—'}'))),
+          DataCell(Text(isolate('${r['cashierName'] ?? '—'}'))),
           DataCell(_statusChip(r['status']?.toString())),
-          DataCell(Text(_when(r['openedAt']))),
-          DataCell(Text(_when(r['closedAt']))),
-          DataCell(Text(fmtMoney(r['openingFloat']))),
-          DataCell(Text(fmtMoney(r['cashSales']))),
-          DataCell(Text(fmtMoney(r['cashRefunds']))),
-          DataCell(Text(fmtMoney(r['expectedCash']))),
-          DataCell(Text(r['countedCash'] == null ? '—' : fmtMoney(r['countedCash']))),
+          DataCell(_whenCell(r['openedAt'])),
+          DataCell(_whenCell(r['closedAt'])),
+          DataCell(Text(riyalText(r['openingFloat']))),
+          DataCell(Text(riyalText(r['cashSales']))),
+          DataCell(Text(riyalText(r['expectedCash']))),
+          DataCell(Text(r['countedCash'] == null ? '—' : riyalText(r['countedCash']))),
           DataCell(Text(
-            variance == null ? '—' : (variance > 0 ? '+' : '') + fmtMoney(variance),
+            variance == null ? '—' : riyalSignedText(variance),
             style: TextStyle(
               fontWeight: FontWeight.w600,
               color: variance == null || variance == 0
@@ -344,8 +363,10 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
                             child: SingleChildScrollView(
                               child: DataTable(
                                 showCheckboxColumn: false,
-                                columnSpacing: 20,
-                                horizontalMargin: 20,
+                                columnSpacing: 14,
+                                horizontalMargin: 16,
+                                dataRowMinHeight: 48,
+                                dataRowMaxHeight: 56,
                                 columns: [
                                   DataColumn(label: Text('#', style: head)),
                                   DataColumn(label: Text(l.branch, style: head)),
@@ -354,9 +375,8 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
                                   DataColumn(label: Text(l.status, style: head)),
                                   DataColumn(label: Text(l.shOpenedAt, style: head)),
                                   DataColumn(label: Text(l.shClosedAt, style: head)),
-                                  DataColumn(label: Text(l.shOpeningFloat, style: head), numeric: true),
+                                  DataColumn(label: Text(l.shFloat, style: head), numeric: true),
                                   DataColumn(label: Text(l.shCashSales, style: head), numeric: true),
-                                  DataColumn(label: Text(l.shCashRefunds, style: head), numeric: true),
                                   DataColumn(label: Text(l.shExpected, style: head), numeric: true),
                                   DataColumn(label: Text(l.shCounted, style: head), numeric: true),
                                   DataColumn(label: Text(l.shVariance, style: head), numeric: true),
@@ -436,7 +456,7 @@ class _ShiftDialogState extends State<_ShiftDialog> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l.shCloseHelp, style: TextStyle(fontSize: 13, color: Theme.of(ctx).colorScheme.outline)),
               const SizedBox(height: 4),
-              Text('${l.shExpected}: ${fmtMoney(_s['expectedCash'])}',
+              Text('${l.shExpected}: ${riyalText(_s['expectedCash'])}',
                   style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               TextField(
@@ -510,22 +530,22 @@ class _ShiftDialogState extends State<_ShiftDialog> {
         width: 460,
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${_s['cashierName'] ?? '—'}  ·  ${_s['terminalName'] ?? '—'}  ·  ${_s['storeName'] ?? '—'}'),
+            Text('${_s['cashierName'] ?? '—'}  ·  ${_s['terminalName'] ?? '—'}  ·  ${branchName(_s['storeName'], id: _s['storeId'])}'),
             Text('${l.shOpenedAt}: ${_when(_s['openedAt'])}'),
             if (_s['closedAt'] != null)
               Text('${l.shClosedAt}: ${_when(_s['closedAt'])}  ·  ${l.shClosedBy}: ${_s['closedBy'] ?? '—'}'),
             const Divider(height: 24),
-            row(l.shOpeningFloat, fmtMoney(_s['openingFloat'])),
-            row(l.shCashSales, fmtMoney(_s['cashSales'])),
-            row(l.shCashRefunds, fmtMoney(_s['cashRefunds'])),
-            row(l.shPaidIn, fmtMoney(_s['paidIn'])),
-            row(l.shPaidOut, fmtMoney(_s['paidOut'])),
-            row(l.shExpected, fmtMoney(_s['expectedCash']), bold: true),
-            if (_s['countedCash'] != null) row(l.shCounted, fmtMoney(_s['countedCash']), bold: true),
+            row(l.shOpeningFloat, riyalText(_s['openingFloat'])),
+            row(l.shCashSales, riyalText(_s['cashSales'])),
+            row(l.shCashRefunds, riyalText(_s['cashRefunds'])),
+            row(l.shPaidIn, riyalText(_s['paidIn'])),
+            row(l.shPaidOut, riyalText(_s['paidOut'])),
+            row(l.shExpected, riyalText(_s['expectedCash']), bold: true),
+            if (_s['countedCash'] != null) row(l.shCounted, riyalText(_s['countedCash']), bold: true),
             if (variance != null)
               row(
                 l.shVariance,
-                '${variance > 0 ? '+' : ''}${fmtMoney(variance)}  (${variance == 0 ? l.shBalanced : (variance < 0 ? l.shShort : l.shOver)})',
+                '${riyalSignedText(variance)}  (${variance == 0 ? l.shBalanced : (variance < 0 ? l.shShort : l.shOver)})',
                 bold: true,
                 color: variance == 0 ? null : (variance < 0 ? const Color(0xFFC62828) : const Color(0xFF2E7D32)),
               ),
@@ -543,7 +563,7 @@ class _ShiftDialogState extends State<_ShiftDialog> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Text('${m['type'] == 'PAID_IN' ? l.shPaidInLabel : l.shPaidOutLabel}  '
-                      '${fmtMoney(m['amount'])}  ·  ${m['reason'] ?? ''}  ·  ${m['by'] ?? ''}  ·  ${_when(m['at'])}'),
+                      '${riyalText(m['amount'])}  ·  ${m['reason'] ?? ''}  ·  ${m['by'] ?? ''}  ·  ${_when(m['at'])}'),
                 ),
           ]),
         ),

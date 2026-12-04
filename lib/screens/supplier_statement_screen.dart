@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -204,7 +205,7 @@ class _SupplierStatementScreenState extends State<SupplierStatementScreen> {
                                                       decoration: e['status'] == 'VOIDED' ? TextDecoration.lineThrough : null,
                                                     ),
                                                   )),
-                                                  DataCell(Text('${e['reference'] ?? '#${e['id']}'}')),
+                                                  DataCell(Text(isolate('${e['reference'] ?? '#${e['id']}'}'))),
                                                   DataCell(Text(fmtMoney(e['amount']))),
                                                   DataCell(Text(
                                                     (((e['effect'] as num?) ?? 0) > 0 ? '+' : '') + fmtMoney(e['effect']),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -273,14 +274,14 @@ class _SupplierReturnsScreenState extends State<SupplierReturnsScreen> {
         cells: [
           DataCell(Text('#$id')),
           DataCell(Text(_when(r['returnedAt']))),
-          DataCell(Text('${r['supplierName'] ?? '—'}')),
+          DataCell(Text(isolate('${r['supplierName'] ?? '—'}'))),
           DataCell(Text(_rowPlace(r))),
-          DataCell(Text('${r['creditNoteNo'] ?? '—'}')),
+          DataCell(Text(isolate('${r['creditNoteNo'] ?? '—'}'))),
           DataCell(Text(supplierReturnReasonLabel(context, r['reason']?.toString()))),
           DataCell(Text(gr == null ? '—' : '#$gr')),
           DataCell(Text(fmtCount(r['itemCount']))),
           DataCell(Text(fmtMoney(r['totalCost']))),
-          DataCell(Text('${r['createdBy'] ?? '—'}')),
+          DataCell(Text(isolate('${r['createdBy'] ?? '—'}'))),
         ],
       );
     }).toList();

@@ -14,6 +14,7 @@ import '../widgets/admin_sidebar.dart';
 import '../widgets/person_roles_section.dart';
 import '../widgets/resource_picker_modal.dart';
 import '../widgets/error_dialog.dart';
+import '../utils/role_labels.dart';
 
 const _kAssignablePosRoles = ['CASHIER', 'OPERATOR', 'BRANCH_ADMIN'];
 const _kGenders = ['MALE', 'FEMALE'];
@@ -392,7 +393,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen> {
                                       ..._kAssignablePosRoles.map(
                                         (r) => DropdownMenuItem(
                                           value: r,
-                                          child: Text(r),
+                                          child: Text(roleDisplayName(r, context.l)),
                                         ),
                                       ),
                                     ],

@@ -18,6 +18,34 @@ String isolate(String value) => '\u2068$value\u2069';
 /// For ranges such as "0–100" that must read left to right in any language.
 String isolateLtr(String value) => '\u2066$value\u2069';
 
+final _strongRtl = RegExp(r'[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]');
+final _strongLtr = RegExp(r'[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]');
+
+/// Direction of [text] from its first strong character, like the browser's
+/// dir="auto"; null when it has none (digits only, empty), so the field keeps
+/// the interface direction.
+TextDirection? contentDirection(String text) {
+  for (final ch in text.characters) {
+    if (_strongRtl.hasMatch(ch)) return TextDirection.rtl;
+    if (_strongLtr.hasMatch(ch)) return TextDirection.ltr;
+  }
+  return null;
+}
+
+/// Rebuilds [builder] with the direction of [controller]'s current text, for
+/// fields holding user data (addresses, names) that may be Latin or Arabic.
+class ContentDirection extends StatelessWidget {
+  final TextEditingController controller;
+  final Widget Function(BuildContext context, TextDirection? direction) builder;
+  const ContentDirection({super.key, required this.controller, required this.builder});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (context, value, _) => builder(context, contentDirection(value.text)),
+      );
+}
+
 /// Digits stay 0-9 in both languages, to match the amounts.
 DateFormat _format(DateFormat format) => format..useNativeDigits = false;
 
@@ -51,12 +79,29 @@ String? nameFor(Object? raw, String language) {
   return null;
 }
 
-String currencyLabel(String code, String language) =>
-    language == 'ar' && code == 'EGP' ? 'ج.م' : code;
+/// The official Saudi Riyal sign (Unicode 17). Drawn by the bundled
+/// SaudiRiyal font, the last entry in every fallback list.
+const riyalSign = '\u20C1';
 
-/// "1,250.00 EGP" / "1,250.00 ج.م", ready to sit inside a sentence.
+/// Saudi riyals are the default: a blank code means SAR.
+bool isRiyal(String code) {
+  final c = code.trim().toUpperCase();
+  return c.isEmpty || c == 'SAR';
+}
+
+String currencyLabel(String code, String language) {
+  if (isRiyal(code)) return riyalSign;
+  return language == 'ar' && code == 'EGP' ? 'ج.م' : code;
+}
+
+/// "1,250.00 ⃁" in both languages: amount first, a no-break space, then the
+/// sign, all in one left-to-right isolate (the minus sign stays inside).
+/// Other currencies keep their code: "1,250.00 EGP" / "1,250.00 ج.م".
 String moneyText(Object? value, String currency, String language) =>
-    isolate('${fmtMoney(value)} ${currencyLabel(currency, language)}'.trim());
+    isolateLtr('${fmtMoney(value)}\u00A0${currencyLabel(currency, language)}');
+
+/// [moneyText] for the default currency (Saudi riyal).
+String riyalText(Object? value) => moneyText(value, 'SAR', 'en');
 
 /// Like [fmtDuration] with translated units: "1d 9h 4m" / "1 ي 9 س 4 د".
 String durationText(int totalMinutes, AppLocalizations l) {
@@ -69,3 +114,35 @@ String durationText(int totalMinutes, AppLocalizations l) {
     if (minutes > 0 || (days == 0 && hours == 0)) l.durationMinutes(minutes),
   ].join(' ');
 }
+
+/// A payment provider key from the server ("cash", "simulated", "stripe"…) as
+/// a label. A split payment ("cash,card") is labelled part by part.
+String paymentProviderLabel(Object? raw, AppLocalizations l) {
+  final text = '${raw ?? ''}'.trim();
+  if (text.isEmpty || text == 'null') return '—';
+  String one(String key) {
+    final k = key.trim().toLowerCase();
+    return switch (k) {
+      'cash' => l.payProvCash,
+      'card' || 'terminal' => l.payProvCard,
+      'simulated' => l.payProvOnline,
+      'stripe' => 'Stripe',
+      'myfatoorah' => 'MyFatoorah',
+      _ => k
+          .split(RegExp(r'[_\s-]+'))
+          .where((w) => w.isNotEmpty)
+          .map((w) => w[0].toUpperCase() + w.substring(1))
+          .join(' '),
+    };
+  }
+  final parts = text.split(RegExp(r'\s*[,+/]\s*')).where((p) => p.isNotEmpty).map(one).toSet();
+  return parts.join(' + ');
+}
+
+/// [riyalText] with a "+" on gains, for variances ("+12.50 ⃁").
+String riyalSignedText(num value) =>
+    value > 0 ? isolateLtr('+${fmtMoney(value)} $riyalSign') : riyalText(value);
+
+/// "2026-12-04 10:34", kept on one line and left to right in both languages.
+String numericDateTime(DateTime time) =>
+    isolateLtr(_format(DateFormat('yyyy-MM-dd HH:mm')).format(time));

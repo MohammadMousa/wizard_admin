@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -433,13 +434,13 @@ td{padding:5px 8px;border-bottom:1px solid #eee}
                                   ? scheme.error
                                   : scheme.onSurfaceVariant;
                               return DataRow(cells: [
-                                DataCell(Text('${row['id'] ?? ''}')),
-                                DataCell(Text('${row['entity_type'] ?? ''}')),
+                                DataCell(Text(isolate('${row['id'] ?? ''}'))),
+                                DataCell(Text(isolate('${row['entity_type'] ?? ''}'))),
                                 DataCell(SizedBox(width: 150,
-                                    child: Text('${row['entity_id'] ?? ''}',
+                                    child: Text(isolate('${row['entity_id'] ?? ''}'),
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 12)))),
-                                DataCell(Text('${row['operation'] ?? '—'}')),
+                                DataCell(Text(isolate('${row['operation'] ?? '—'}'))),
                                 DataCell(_LogStatusChip(row['status']?.toString())),
                                 DataCell(Align(
                                   alignment: Alignment.centerRight,

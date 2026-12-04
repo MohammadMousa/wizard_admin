@@ -18,6 +18,8 @@ import '../widgets/admin_sidebar.dart';
 import '../widgets/wizard_date_picker.dart';
 import '../widgets/wizard_filter_controls.dart';
 import '../utils/number_format.dart';
+import '../utils/localized_name.dart';
+import '../utils/locale_format.dart';
 
 class ProductsSalesScreen extends StatefulWidget {
   const ProductsSalesScreen({super.key});
@@ -132,7 +134,7 @@ class _ProductsSalesScreenState extends State<ProductsSalesScreen> {
   String _branchLabel(Map<String, dynamic> s) {
     final id = (s['id'] as num?)?.toInt();
     final displayName = _storesById[id]?.displayName;
-    return displayName?['en'] ?? displayName?['ar'] ?? s['name']?.toString() ?? '';
+    return displayName?[uiLanguage] ?? displayName?['en'] ?? displayName?['ar'] ?? s['name']?.toString() ?? '';
   }
 
   String _parseBranchName(Map<String, dynamic> row) {
@@ -142,7 +144,7 @@ class _ProductsSalesScreenState extends State<ProductsSalesScreen> {
         final m = (raw is Map)
             ? Map<String, dynamic>.from(raw)
             : Map<String, dynamic>.from(jsonDecode(raw.toString()) as Map);
-        final name = (m['en'] ?? m['ar'] ?? '').toString().trim();
+        final name = (m[uiLanguage] ?? m['en'] ?? m['ar'] ?? '').toString().trim();
         if (name.isNotEmpty) return name;
       } catch (_) {}
     }
@@ -231,7 +233,7 @@ class _ProductsSalesScreenState extends State<ProductsSalesScreen> {
           '<td>${_displayName(r['product_name'])}</td>'
           '<td>${r['sku'] ?? '—'}</td>'
           '<td>${r['barcode'] ?? ''}</td>'
-          '<td>${_displayName(r['category_name'])}</td>'
+          '<td>${_displayName(r['category_names'] ?? r['category_name'])}</td>'
           '<td>${_parseBranchName(r)}</td>'
           '<td>${fmtQty(r['qty_sold'])}</td>'
           '<td>${_fmtNum(r['unit_price'])}</td>'
@@ -402,7 +404,7 @@ _buildSummaryPanel(scheme),
               DropdownMenuItem(value: null, child: Text(context.l.selectCategory)),
               ..._categories.map((c) => DropdownMenuItem(
                     value: (c['id'] as num).toInt(),
-                    child: Text(_displayName(c['name_en'])),
+                    child: Text(_displayName(c['name'] ?? c['name_en'])),
                   )),
             ],
             onChanged: (v) { setState(() { _categoryId = v; _page = 0; }); _load(); },
@@ -424,7 +426,7 @@ _buildSummaryPanel(scheme),
                   const SizedBox(width: 8),
                   Text(
                     _dateRange == null
-                        ? 'Select date range'
+                        ? context.l.selectDateRange
                         : '${_dispFmt.format(_dateRange!.start)}  –  ${_dispFmt.format(_dateRange!.end)}',
                     style: const TextStyle(fontSize: 13),
                   ),
@@ -444,10 +446,10 @@ _buildSummaryPanel(scheme),
     if (MediaQuery.sizeOf(context).width < kNarrowWidth) {
       // Phones: the four totals in a 2 x 2 grid.
       final tiles = [
-        (Icons.inventory_2_outlined, '${s['total_products'] ?? 0}', 'Number of products'),
-        (Icons.storefront_outlined, '${s['total_branches'] ?? 0}', 'Number of branches'),
-        (Icons.shopping_cart_outlined, fmtQty(s['total_qty_sold']), 'Total Qty sold'),
-        (Icons.attach_money_outlined, _fmtNum(s['total_sales']), 'Total Sales'),
+        (Icons.inventory_2_outlined, '${s['total_products'] ?? 0}', context.l.psNumProducts),
+        (Icons.storefront_outlined, '${s['total_branches'] ?? 0}', context.l.psNumBranches),
+        (Icons.shopping_cart_outlined, fmtQty(s['total_qty_sold']), context.l.psTotalQty),
+        (Icons.attach_money_outlined, riyalText(s['total_sales']), context.l.psTotalSales),
       ];
       return Container(
         margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
@@ -483,10 +485,10 @@ _buildSummaryPanel(scheme),
         children: [
           Text(context.l.total, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: scheme.outline)),
           const SizedBox(width: 24),
-          _SummaryTile(Icons.inventory_2_outlined,  '${s['total_products'] ?? 0}',  'Number of products'),
-          _SummaryTile(Icons.storefront_outlined,   '${s['total_branches'] ?? 0}',  'Number of branches'),
-          _SummaryTile(Icons.shopping_cart_outlined, fmtQty(s['total_qty_sold']), 'Total Qty sold'),
-          _SummaryTile(Icons.attach_money_outlined,  _fmtNum(s['total_sales']),     'Total Sales'),
+          _SummaryTile(Icons.inventory_2_outlined,  '${s['total_products'] ?? 0}',  context.l.psNumProducts),
+          _SummaryTile(Icons.storefront_outlined,   '${s['total_branches'] ?? 0}',  context.l.psNumBranches),
+          _SummaryTile(Icons.shopping_cart_outlined, fmtQty(s['total_qty_sold']), context.l.psTotalQty),
+          _SummaryTile(Icons.attach_money_outlined,  riyalText(s['total_sales']),     context.l.psTotalSales),
         ],
       ),
     );
@@ -524,15 +526,15 @@ _buildSummaryPanel(scheme),
                       dataRowMaxHeight: 48,
                       columns: _buildColumns(scheme),
                       rows: _items.map((row) => DataRow(cells: [
-                        DataCell(Text('${row['product_id'] ?? ''}')),
-                        DataCell(SizedBox(width: 180, child: Text(_displayName(row['product_name']), overflow: TextOverflow.ellipsis))),
-                        DataCell(Text('${row['sku'] ?? '—'}')),
-                        DataCell(Text('${row['barcode'] ?? ''}')),
-                        DataCell(SizedBox(width: 140, child: Text(_displayName(row['category_name']), overflow: TextOverflow.ellipsis))),
+                        DataCell(Text(isolate('${row['product_id'] ?? ''}'))),
+                        DataCell(SizedBox(width: 180, child: Text(isolate(_displayName(row['product_name'])), overflow: TextOverflow.ellipsis))),
+                        if (_showSku) DataCell(Text(isolate('${row['sku'] ?? '—'}'))),
+                        DataCell(Text(isolate('${row['barcode'] ?? ''}'))),
+                        DataCell(SizedBox(width: 140, child: Text(_displayName(row['category_names'] ?? row['category_name']), overflow: TextOverflow.ellipsis))),
                         DataCell(SizedBox(width: 160, child: Text(_parseBranchName(row), overflow: TextOverflow.ellipsis))),
                         DataCell(Text(fmtQty(row['qty_sold']), textAlign: TextAlign.right)),
-                        DataCell(Text(_fmtNum(row['unit_price']), textAlign: TextAlign.right)),
-                        DataCell(Text(_fmtNum(row['total']),      textAlign: TextAlign.right)),
+                        DataCell(Text(riyalText(row['unit_price']), textAlign: TextAlign.right)),
+                        DataCell(Text(riyalText(row['total']),      textAlign: TextAlign.right)),
                       ])).toList(),
                     ),
                   ),
@@ -573,8 +575,11 @@ _buildSummaryPanel(scheme),
   }
 
   List<DataColumn> _buildColumns(ColorScheme scheme) {
-    final cols = ['#ID', 'Product', 'SKU', 'Barcode', 'Category', 'Branch', 'Qty Sold', 'Unit Price', 'Total'];
-    return List.generate(cols.length, (i) {
+    final l = context.l;
+    final cols = [l.colId, l.product, l.psSku, l.barcode, l.category, l.branch, l.psQtySold, l.unitPrice, l.total];
+    // Logical column indexes; SKU (2) is left out when no row on the page has one.
+    final shown = [for (var i = 0; i < cols.length; i++) if (i != 2 || _showSku) i];
+    return shown.map((i) {
       final isActive = _sortColIndex == i;
       return DataColumn(
         numeric: i >= 6,
@@ -590,20 +595,23 @@ _buildSummaryPanel(scheme),
             ),
           ],
         ),
-        onSort: (col, asc) => _sort(col, asc),
+        onSort: (_, asc) => _sort(i, asc),
       );
-    });
+    }).toList();
   }
+
+  bool get _showSku => _items.any((r) => '${r['sku'] ?? ''}'.trim().isNotEmpty);
 
   // ── helpers ───────────────────────────────────────────────────────────────
 
   String _displayName(dynamic raw) {
     if (raw == null) return '—';
+    if (raw is Map) return parseLocalizedName(raw);
     final s = raw.toString().trim();
     if (s.startsWith('{') || s.startsWith('[')) {
       try {
         final m = jsonDecode(s) as Map<String, dynamic>;
-        return (m['en'] ?? m['ar'] ?? m.values.first ?? '—').toString();
+        return (m[uiLanguage] ?? m['en'] ?? m['ar'] ?? m.values.first ?? '—').toString();
       } catch (_) {}
     }
     return s.isEmpty ? '—' : s;

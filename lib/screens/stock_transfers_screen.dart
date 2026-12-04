@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -308,7 +309,7 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
           DataCell(TransferStatusChip(t['status']?.toString())),
           DataCell(Text(fmtCount(t['lineCount']))),
           DataCell(Text(when == null ? '—' : _dtFmt.format(when))),
-          DataCell(Text('${t['createdBy'] ?? '—'}')),
+          DataCell(Text(isolate('${t['createdBy'] ?? '—'}'))),
         ],
       );
     }).toList();
@@ -357,7 +358,7 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
           (r['to_kind'] == 'WAREHOUSE' ? '  (${context.l.warehouse})' : '');
       return DataRow(cells: [
         DataCell(Text(place)),
-        DataCell(Text(parseLocalizedName(r['product_name'], fallback: '—'))),
+        DataCell(Text(isolate(parseLocalizedName(r['product_name'], fallback: '—')))),
         DataCell(Text(fmtQty(r['quantity']))),
         DataCell(Text(fmtCount(r['transfers']))),
       ]);

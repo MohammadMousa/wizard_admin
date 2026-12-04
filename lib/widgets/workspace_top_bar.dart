@@ -315,7 +315,7 @@ class _AccountMenuState extends State<AccountMenu> {
                 leading: Icon(icon, size: 20, color: color),
                 title: Text(label, style: color == null ? null : TextStyle(color: color))));
     return PopupMenuButton<String>(
-      tooltip: '$username · ${roleDisplayName(auth.roleName)}',
+      tooltip: '$username · ${roleDisplayName(auth.roleName, context.l)}',
       position: PopupMenuPosition.under,
       onSelected: (v) {
         switch (v) {
@@ -337,7 +337,7 @@ class _AccountMenuState extends State<AccountMenu> {
       itemBuilder: (_) => [
         PopupMenuItem<String>(
             enabled: false,
-            child: Text('$username · ${roleDisplayName(auth.roleName)}',
+            child: Text('$username · ${roleDisplayName(auth.roleName, context.l)}',
                 style: TextStyle(fontSize: 12, color: scheme.outline))),
         item('profile', Icons.person_outline, l.menuProfile),
         item('about', Icons.info_outline, l.menuAbout),

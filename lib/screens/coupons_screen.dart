@@ -24,14 +24,16 @@ class CouponsScreen extends StatefulWidget {
   State<CouponsScreen> createState() => _CouponsScreenState();
 }
 
-const _statusFilters = <String?, String>{
-  null: 'All',
-  'ACTIVE': 'Active',
-  'DISABLED': 'Disabled',
-  'EXPIRED': 'Expired',
-  'SCHEDULED': 'Scheduled',
-  'EXHAUSTED': 'Exhausted',
-};
+const _statusFilters = <String?>[null, 'ACTIVE', 'DISABLED', 'EXPIRED', 'SCHEDULED', 'EXHAUSTED'];
+
+String _couponStatusLabel(BuildContext context, String status) => switch (status) {
+      'ACTIVE' => context.l.active,
+      'DISABLED' => context.l.disabled,
+      'SCHEDULED' => context.l.stScheduled,
+      'EXPIRED' => context.l.stExpired,
+      'EXHAUSTED' => context.l.stExhausted,
+      _ => status,
+    };
 
 final _dtFmt = DateFormat('yyyy-MM-dd HH:mm');
 
@@ -247,9 +249,10 @@ class _CouponsScreenState extends State<CouponsScreen> {
                         value: _status,
                         hint: context.l.selectStatus,
                         items: [
-                          for (final e in _statusFilters.entries)
+                          for (final s in _statusFilters)
                             DropdownMenuItem(
-                                value: e.key, child: Text(e.key == null ? 'Select Status' : e.value)),
+                                value: s,
+                                child: Text(s == null ? context.l.selectStatus : _couponStatusLabel(context, s))),
                         ],
                         onChanged: (v) { setState(() { _status = v; _page = 0; }); _load(); },
                       ),
@@ -367,9 +370,9 @@ class _CouponsScreenState extends State<CouponsScreen> {
           child: Tooltip(
               message: c['name']?.toString() ?? '',
               child: Text(c['name']?.toString() ?? '—', overflow: TextOverflow.ellipsis)))),
-      DataCell(Text(c['type'] == 'PRODUCT' ? 'Products' : 'Whole order')),
+      DataCell(Text(c['type'] == 'PRODUCT' ? context.l.couponProducts : context.l.couponWholeOrder)),
       DataCell(Text(discount)),
-      DataCell(Text(c['storeScope'] == 'SOME' ? 'Selected' : 'All')),
+      DataCell(Text(c['storeScope'] == 'SOME' ? context.l.stSelected : context.l.all)),
       DataCell(Text(maxInvoices == null ? fmtCount(used) : '${fmtCount(used)} / ${fmtCount(maxInvoices)}')),
       DataCell(Text(fmtMoney(c['usedAmount']))),
       DataCell(Text(c['employeeName']?.toString() ?? '—')),
@@ -416,11 +419,11 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      'ACTIVE' => ('Active', const Color(0xFF2E7D32)),
-      'DISABLED' => ('Disabled', Colors.grey),
-      'SCHEDULED' => ('Scheduled', const Color(0xFFF57C00)),
-      'EXPIRED' => ('Expired', const Color(0xFFC62828)),
-      'EXHAUSTED' => ('Exhausted', const Color(0xFFC62828)),
+      'ACTIVE' => (_couponStatusLabel(context, 'ACTIVE'), const Color(0xFF2E7D32)),
+      'DISABLED' => (_couponStatusLabel(context, 'DISABLED'), Colors.grey),
+      'SCHEDULED' => (_couponStatusLabel(context, 'SCHEDULED'), const Color(0xFFF57C00)),
+      'EXPIRED' => (_couponStatusLabel(context, 'EXPIRED'), const Color(0xFFC62828)),
+      'EXHAUSTED' => (_couponStatusLabel(context, 'EXHAUSTED'), const Color(0xFFC62828)),
       _ => (status, Colors.grey),
     };
     return Container(

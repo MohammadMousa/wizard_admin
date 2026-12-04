@@ -12,6 +12,8 @@ import '../widgets/error_dialog.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/wizard_date_picker.dart';
+import '../utils/localized_name.dart';
+import 'package:intl/intl.dart';
 
 // ── Visualization type ────────────────────────────────────────────────────────
 
@@ -72,17 +74,20 @@ class _ChartsScreenState extends State<ChartsScreen> {
   static const _monthlyEps  = ['revenue-by-months', 'orders-by-months'];
   static const _entityEps   = ['revenue-by-products', 'revenue-by-categories', 'revenue-by-branches'];
 
-  static const _epLabels = {
-    'revenue-by-hours':      'Revenue by Hour',
-    'orders-by-hours':       'Orders by Hour',
-    'revenue-by-days':       'Revenue by Day',
-    'orders-by-days':        'Orders by Day',
-    'revenue-by-months':     'Revenue by Month',
-    'orders-by-months':      'Orders by Month',
-    'revenue-by-products':   'By Products',
-    'revenue-by-categories': 'By Categories',
-    'revenue-by-branches':   'By Branches',
-  };
+  Map<String, String> get _epLabels {
+    final l = context.l;
+    return {
+      'revenue-by-hours': l.chRevenueByHour,
+      'orders-by-hours': l.chOrdersByHour,
+      'revenue-by-days': l.chRevenueByDay,
+      'orders-by-days': l.chOrdersByDay,
+      'revenue-by-months': l.chRevenueByMonth,
+      'orders-by-months': l.chOrdersByMonth,
+      'revenue-by-products': l.chByProducts,
+      'revenue-by-categories': l.chByCategories,
+      'revenue-by-branches': l.chByBranches,
+    };
+  }
 
   @override
   void initState() {
@@ -108,6 +113,14 @@ class _ChartsScreenState extends State<ChartsScreen> {
       vis: _Vis.bar,
       endpoints: _entityEps,
     );
+    // The page opens on the last 30 days, drawn, so it is never empty.
+    _daily.collapsed = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final ep in _dailyEps) {
+        _generate(_daily, ep);
+      }
+    });
   }
 
   Future<void> _generate(_Group g, String ep) async {
@@ -147,7 +160,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
     final picked = await showWizardDateRangePicker(context, initial: g.range);
     if (picked == null || !mounted) return;
     if (maxDays > 0 && picked.end.difference(picked.start).inDays > maxDays) {
-      showErrorDialog(context, 'Range cannot exceed $maxDays days for this group');
+      showErrorDialog(context, context.l.chRangeTooLong('$maxDays'));
       return;
     }
     setState(() => g.range = picked);
@@ -181,8 +194,8 @@ class _ChartsScreenState extends State<ChartsScreen> {
                     child: Column(
                       children: [
                         _GroupSection(
-                          title: 'Hourly Reports',
-                          subtitle: 'Max 24 hours — pick a single day',
+                          title: context.l.chHourly,
+                          subtitle: context.l.chHourlyMax,
                           group: _hourly,
                           visOptions: const [_Vis.line, _Vis.bar],
                           endpoints: _hourlyEps,
@@ -197,8 +210,8 @@ class _ChartsScreenState extends State<ChartsScreen> {
                         ),
                         const SizedBox(height: 20),
                         _GroupSection(
-                          title: 'Daily Reports',
-                          subtitle: 'Max 2 months',
+                          title: context.l.chDaily,
+                          subtitle: context.l.chDailyMax,
                           group: _daily,
                           visOptions: const [_Vis.line, _Vis.bar],
                           endpoints: _dailyEps,
@@ -213,8 +226,8 @@ class _ChartsScreenState extends State<ChartsScreen> {
                         ),
                         const SizedBox(height: 20),
                         _GroupSection(
-                          title: 'Monthly Reports',
-                          subtitle: 'Max 24 months',
+                          title: context.l.chMonthly,
+                          subtitle: context.l.chMonthlyMax,
                           group: _monthly,
                           visOptions: const [_Vis.line, _Vis.bar],
                           endpoints: _monthlyEps,
@@ -229,8 +242,8 @@ class _ChartsScreenState extends State<ChartsScreen> {
                         ),
                         const SizedBox(height: 20),
                         _GroupSection(
-                          title: 'Performance Reports',
-                          subtitle: 'Revenue by products, categories, and branches',
+                          title: context.l.chPerformance,
+                          subtitle: context.l.chPerformanceSub,
                           group: _entity,
                           visOptions: const [_Vis.bar, _Vis.pie],
                           endpoints: _entityEps,
@@ -371,7 +384,7 @@ class _GroupSection extends StatelessWidget {
                             ? const SizedBox(width: 16, height: 16,
                                 child: CircularProgressIndicator(strokeWidth: 2))
                             : Icon(Icons.refresh_outlined, color: scheme.primary),
-                        tooltip: 'Refresh all generated',
+                        tooltip: context.l.chRefreshAll,
                         onPressed: anyLoading ? null : onRefreshAll,
                         visualDensity: VisualDensity.compact,
                       ),
@@ -383,7 +396,7 @@ class _GroupSection extends StatelessWidget {
                         duration: const Duration(milliseconds: 200),
                         child: Icon(Icons.expand_more_rounded, color: scheme.outline),
                       ),
-                      tooltip: collapsed ? 'Expand' : 'Collapse',
+                      tooltip: collapsed ? context.l.chExpand : context.l.chCollapse,
                       onPressed: onToggleCollapse,
                       visualDensity: VisualDensity.compact,
                     ),
@@ -535,7 +548,6 @@ class _VisCard extends StatelessWidget {
   final VoidCallback onTap;
   const _VisCard({required this.vis, required this.selected, required this.onTap});
 
-  static const _labels = {_Vis.line: 'Line', _Vis.bar: 'Bar', _Vis.pie: 'Pie'};
 
   @override
   Widget build(BuildContext context) {
@@ -570,7 +582,7 @@ class _VisCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(_labels[vis] ?? '',
+            Text(switch (vis) { _Vis.line => context.l.chLine, _Vis.bar => context.l.chBar, _Vis.pie => context.l.chPie },
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontSize: 10,
@@ -829,7 +841,7 @@ class _ChartPanel extends StatelessWidget {
               if (epState.generated)
                 IconButton(
                   icon: Icon(Icons.fullscreen_outlined, size: 18, color: scheme.outline),
-                  tooltip: 'Fullscreen',
+                  tooltip: context.l.chFullscreen,
                   onPressed: () => _openFullscreen(context),
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
@@ -940,10 +952,10 @@ class _SeriesChart extends StatelessWidget {
     }
     // YYYY-MM → MonYY
     if (s.length == 7 && s[4] == '-') {
-      const m = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       final idx = int.tryParse(s.substring(5)) ?? 0;
-      return "${m[idx]}'${s.substring(2, 4)}";
+      if (idx < 1 || idx > 12) return s;
+      final month = (DateFormat.MMM(uiLanguage)..useNativeDigits = false).format(DateTime(2000, idx));
+      return "$month '${s.substring(2, 4)}";
     }
     return s; // hour integers pass through unchanged
   }

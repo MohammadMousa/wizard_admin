@@ -123,7 +123,10 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
           NavPage(Routes.organizationProperties, l.navOrganizationSettings, Icons.tune),
         if (auth.canViewSubscription)
           NavPage(Routes.mySubscription, l.navMySubscription, Icons.card_membership_outlined),
-        if (can('MANAGE_STORES')) NavPage(Routes.stores, l.navBranches, Icons.store_outlined),
+        if (can('MANAGE_STORES')) ...[
+          NavPage(Routes.stores, l.navBranches, Icons.store_outlined),
+          NavPage(Routes.shipping, l.navShipping, Icons.local_shipping_outlined),
+        ],
         if (can('MANAGE_WAREHOUSES') || auth.canViewInventoryReports)
           NavPage(Routes.warehouses, l.navWarehouses, Icons.warehouse_outlined),
         if (can('MANAGE_USERS')) NavPage(Routes.accounts, l.navAccounts, Icons.people_outline),

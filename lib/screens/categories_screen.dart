@@ -11,6 +11,7 @@ import '../widgets/admin_sidebar.dart';
 import '../widgets/category_card.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/framed_card.dart';
+import '../utils/localized_name.dart';
 
 class CategoriesScreen extends StatefulWidget {
   final Store store;
@@ -44,7 +45,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   Future<void> _delete(Category cat) async {
     final token = context.read<AuthState>().token!;
-    final name = (cat.name['en'] ?? cat.name['ar'] ?? '').toString();
+    final name = (cat.name[uiLanguage] ?? cat.name['en'] ?? cat.name['ar'] ?? '').toString();
     final done = await confirmAndDelete(
       context,
       title: context.l.deleteCategoryQ,

@@ -28,6 +28,7 @@ class Routes {
   static const systemConfig    = '/system/config';
   static const systemAudit     = '/system/audit';
   static const mySubscription      = '/subscription';
+  static const shipping            = '/shipping';
   static const subscriptions       = '/system/subscriptions';
   static const subscriptionCompany = '/system/subscriptions/company';
   static const organizations   = '/organizations';

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -304,8 +305,8 @@ class _StocktakesScreenState extends State<StocktakesScreen> {
           DataCell(StocktakeStatusChip(r['status']?.toString())),
           DataCell(Text('${fmtCount(r['countedCount'])} / ${fmtCount(r['itemCount'])}')),
           DataCell(Text(_when(r['createdAt']))),
-          DataCell(Text('${r['createdBy'] ?? '—'}')),
-          DataCell(Text('${r['note'] ?? ''}')),
+          DataCell(Text(isolate('${r['createdBy'] ?? '—'}'))),
+          DataCell(Text(isolate('${r['note'] ?? ''}'))),
         ],
       );
     }).toList();

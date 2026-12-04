@@ -3,6 +3,7 @@ import '../l10n/l10n_ext.dart';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -617,8 +618,8 @@ class _InventoryWastesScreenState extends State<InventoryWastesScreen> {
                                 DataCell(Center(child: Text(_dateOf(r['occurredAt'])))),
                                 DataCell(Center(child: Text(_rowPlace(r)))),
                                 DataCell(Center(child: Text(_reasonLabel(r['reason']?.toString())))),
-                                DataCell(Center(child: Text('${r['employeeName'] ?? '—'}'))),
-                                DataCell(Center(child: Text('${r['createdByName'] ?? '—'}'))),
+                                DataCell(Center(child: Text(isolate('${r['employeeName'] ?? '—'}')))),
+                                DataCell(Center(child: Text(isolate('${r['createdByName'] ?? '—'}')))),
                                 DataCell(Center(child: Text(fmtCount(r['itemCount'])))),
                                 DataCell(Center(child: Text(fmtQty(r['quantity'])))),
                                 DataCell(TextButton.icon(
@@ -705,8 +706,8 @@ class _WasteDetailDialog extends StatelessWidget {
               rows: [
                 for (final i in items)
                   DataRow(cells: [
-                    DataCell(Text('${i['barcode'] ?? '—'}')),
-                    DataCell(Text('${i['nameEn'] ?? i['nameAr'] ?? '—'}')),
+                    DataCell(Text(isolate('${i['barcode'] ?? '—'}'))),
+                    DataCell(Text(isolate('${i['nameEn'] ?? i['nameAr'] ?? '—'}'))),
                     DataCell(Text(fmtQty(i['quantity']))),
                     if (hasCost) DataCell(Text(i['unitCost'] == null ? '—' : fmtMoney(i['unitCost']))),
                     if (hasCost) DataCell(Text(i['lineCost'] == null ? '—' : fmtMoney(i['lineCost']))),

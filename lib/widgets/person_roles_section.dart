@@ -8,6 +8,7 @@ import '../models/store.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
 import 'error_dialog.dart';
+import '../utils/role_labels.dart';
 
 /// Roles given to one person (an account or an employee). Adding and removing
 /// save at once, because the server answers with the person's updated list.
@@ -288,7 +289,7 @@ class _AddRoleDialogState extends State<_AddRoleDialog> {
               decoration: InputDecoration(labelText: context.l.role),
               items: [
                 for (final r in widget.roles)
-                  DropdownMenuItem(value: r.id, child: Text(r.name)),
+                  DropdownMenuItem(value: r.id, child: Text(r.builtIn ? roleDisplayName(r.name, context.l) : r.name)),
               ],
               onChanged: (v) => setState(() => _roleId = v),
             ),

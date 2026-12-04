@@ -1,6 +1,5 @@
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/employee.dart';
@@ -13,6 +12,9 @@ import '../widgets/admin_sidebar.dart';
 import '../widgets/reset_pin_dialog.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/framed_card.dart';
+import '../utils/branch_names.dart';
+import '../utils/role_labels.dart';
+import '../utils/locale_format.dart';
 
 class EmployeesScreen extends StatefulWidget {
   const EmployeesScreen({super.key});
@@ -37,6 +39,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final token = context.read<AuthState>().token;
     if (token == null) { _redirectLogin(); return; }
     try {
+      await ApiClient().ensureBranchNames(token);
       final list = await ApiClient().getEmployees(token);
       if (!mounted) return;
       setState(() { _employees = list; _loading = false; });
@@ -263,7 +266,7 @@ class _EmployeeCard extends StatelessWidget {
                     ],
                     if (e.isLocked) ...[
                         _Badge(
-                          'Locked until ${DateFormat('h:mm a').format(e.lockedUntil!.toLocal())}',
+                          context.l.lockedUntil(numericDateTime(e.lockedUntil!.toLocal())),
                           Colors.red),
                     ],
                   ]),
@@ -274,10 +277,10 @@ class _EmployeeCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Wrap(spacing: 8, children: [
                     if (e.roleName != null)
-                      Text(e.roleName!, style: TextStyle(fontSize: 12, color: scheme.primary,
+                      Text(roleDisplayName(e.roleName, context.l), style: TextStyle(fontSize: 12, color: scheme.primary,
                           fontWeight: FontWeight.w500)),
-                    if (e.storeName != null)
-                      Text(e.storeName!, style: TextStyle(fontSize: 12, color: scheme.outline)),
+                    if (e.storeName != null || e.storeId != null)
+                      Text(branchName(e.storeName, id: e.storeId), style: TextStyle(fontSize: 12, color: scheme.outline)),
                     if (e.phone != null && e.phone!.isNotEmpty)
                       Text(e.phone!, style: TextStyle(fontSize: 12, color: scheme.outline)),
                   ]),
@@ -296,7 +299,7 @@ class _EmployeeCard extends StatelessWidget {
               },
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'edit', child: Text(context.l.edit)),
-                PopupMenuItem(value: 'toggle', child: Text(e.enabled ? 'Disable' : 'Enable')),
+                PopupMenuItem(value: 'toggle', child: Text(e.enabled ? context.l.disableAction : context.l.enableAction)),
                 PopupMenuItem(value: 'resetPin', child: Text(context.l.resetPin)),
                 if (onSessions != null)
                   PopupMenuItem(value: 'sessions', child: Text(context.l.sessions)),

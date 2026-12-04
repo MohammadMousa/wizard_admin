@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -258,7 +259,7 @@ class _StockTransferDetailScreenState extends State<StockTransferDetailScreen> {
             final got = ln['receivedQuantity'] as num?;
             final short = got == null ? 0 : sent - got;
             return DataRow(cells: [
-              DataCell(Text(parseLocalizedName(ln['productName'], fallback: '—'))),
+              DataCell(Text(isolate(parseLocalizedName(ln['productName'], fallback: '—')))),
               DataCell(Text(fmtQty(sent))),
               if (showReceived) DataCell(Text(fmtQty(got ?? sent))),
               if (showReceived)

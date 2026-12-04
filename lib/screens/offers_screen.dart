@@ -16,6 +16,7 @@ import '../widgets/product_search_field.dart';
 import '../widgets/wizard_date_picker.dart';
 import '../widgets/wizard_filter_controls.dart';
 import '../widgets/wizard_pagination_bar.dart';
+import '../utils/locale_format.dart';
 
 /// Auto-applied promotions, backed by /api/admin/offers (backend api level 2).
 /// VIEW_OFFERS may look; MANAGE_OFFERS may also create, edit, enable/disable
@@ -28,13 +29,15 @@ class OffersScreen extends StatefulWidget {
   State<OffersScreen> createState() => _OffersScreenState();
 }
 
-const _statusFilters = <String?, String>{
-  null: 'All',
-  'ENABLED': 'Enabled',
-  'DISABLED': 'Disabled',
-  'SCHEDULED': 'Scheduled',
-  'EXPIRED': 'Expired',
-};
+const _statusFilters = <String?>[null, 'ENABLED', 'DISABLED', 'SCHEDULED', 'EXPIRED'];
+
+String _offerStatusLabel(BuildContext context, String status) => switch (status) {
+      'ENABLED' => context.l.enabled,
+      'DISABLED' => context.l.disabled,
+      'SCHEDULED' => context.l.stScheduled,
+      'EXPIRED' => context.l.stExpired,
+      _ => status,
+    };
 
 String _discountLabel(Map<String, dynamic> o) {
   final value = o['discountValue'];
@@ -192,9 +195,10 @@ class _OffersScreenState extends State<OffersScreen> {
                         value: _status,
                         hint: context.l.selectStatus,
                         items: [
-                          for (final e in _statusFilters.entries)
+                          for (final s in _statusFilters)
                             DropdownMenuItem(
-                                value: e.key, child: Text(e.key == null ? 'Select Status' : e.value)),
+                                value: s,
+                                child: Text(s == null ? context.l.selectStatus : _offerStatusLabel(context, s))),
                         ],
                         onChanged: (v) { setState(() { _status = v; _page = 0; }); _load(); },
                       ),
@@ -287,7 +291,7 @@ class _OffersScreenState extends State<OffersScreen> {
     return DataRow(cells: [
       DataCell(Text('#${o['id']}')),
       DataCell(SizedBox(width: 220, child: Text(o['name']?.toString() ?? '', overflow: TextOverflow.ellipsis))),
-      DataCell(Text(o['type'] == 'PRODUCT' ? 'Product' : 'Global')),
+      DataCell(Text(o['type'] == 'PRODUCT' ? context.l.product : context.l.global)),
       DataCell(Text(_discountLabel(o))),
       DataCell(Text(o['startDate']?.toString() ?? '—')),
       DataCell(Text(o['endDate']?.toString() ?? '—')),
@@ -330,10 +334,10 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      'ENABLED' => ('Enabled', const Color(0xFF2E7D32)),
-      'DISABLED' => ('Disabled', Colors.grey),
-      'SCHEDULED' => ('Scheduled', const Color(0xFFF57C00)),
-      'EXPIRED' => ('Expired', const Color(0xFFC62828)),
+      'ENABLED' => (_offerStatusLabel(context, 'ENABLED'), const Color(0xFF2E7D32)),
+      'DISABLED' => (_offerStatusLabel(context, 'DISABLED'), Colors.grey),
+      'SCHEDULED' => (_offerStatusLabel(context, 'SCHEDULED'), const Color(0xFFF57C00)),
+      'EXPIRED' => (_offerStatusLabel(context, 'EXPIRED'), const Color(0xFFC62828)),
       _ => (status, Colors.grey),
     };
     return Container(
@@ -386,7 +390,7 @@ class _OfferDetailDialogState extends State<_OfferDetailDialog> {
     final o = _offer;
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: Text(o?['name']?.toString() ?? 'Offer'),
+      title: Text(o?['name']?.toString() ?? context.l.offerTitle),
       content: SizedBox(
         width: 520,
         child: o == null
@@ -395,16 +399,16 @@ class _OfferDetailDialogState extends State<_OfferDetailDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _kv('Type', o['type'] == 'PRODUCT' ? 'Product' : 'Global'),
-                    _kv('Discount', _discountLabel(o)),
-                    _kv('Dates', '${o['startDate']}  –  ${o['endDate']}'),
-                    _kv('Status', o['status']?.toString() ?? (o['enabled'] == true ? 'ENABLED' : 'DISABLED')),
-                    _kv('Total discount given', fmtMoney(o['totalDiscountGiven'])),
+                    _kv(context.l.type, o['type'] == 'PRODUCT' ? context.l.product : context.l.global),
+                    _kv(context.l.discount, _discountLabel(o)),
+                    _kv(context.l.offerDates, isolateLtr('${o['startDate']}  –  ${o['endDate']}')),
+                    _kv(context.l.status, _offerStatusLabel(context, o['status']?.toString() ?? (o['enabled'] == true ? 'ENABLED' : 'DISABLED'))),
+                    _kv(context.l.offerTotalGiven, riyalText(o['totalDiscountGiven'])),
                     const SizedBox(height: 12),
                     Text(context.l.navBranches, style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     Text(o['storeScope'] == 'ALL'
-                        ? 'All branches'
+                        ? context.l.allBranches
                         : ((o['stores'] as List?) ?? []).map((s) => s['name']).join(', ')),
                     if (o['type'] == 'PRODUCT') ...[
                       const SizedBox(height: 12),
@@ -425,7 +429,7 @@ class _OfferDetailDialogState extends State<_OfferDetailDialog> {
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Text(
                               '${_dtFmt.format(DateTime.parse(a['createdAt'].toString()).toLocal())}   '
-                              'order ${a['orderId']}   −${fmtMoney(a['discountAmount'])}',
+                              '${context.l.offerAppliedLine('${a['orderId']}')}   ${riyalText(-((a['discountAmount'] as num?) ?? 0))}',
                               style: const TextStyle(fontSize: 13)),
                         ),
                   ],
@@ -530,7 +534,7 @@ class _OfferFormDialogState extends State<_OfferFormDialog> {
 
   Future<void> _save() async {
     if (_start == null || _end == null) {
-      showErrorDialog(context, 'Start date and end date are required.');
+      showErrorDialog(context, context.l.offerDatesRequired);
       return;
     }
     final token = context.read<AuthState>().token;
@@ -566,7 +570,7 @@ class _OfferFormDialogState extends State<_OfferFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(_isEdit ? 'Edit offer' : 'Add offer'),
+      title: Text(_isEdit ? context.l.editOffer : context.l.addOffer),
       content: SizedBox(
         width: 640,
         child: _loading
@@ -623,14 +627,14 @@ class _OfferFormDialogState extends State<_OfferFormDialog> {
             controller: _valueCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-              labelText: _mode == 'PERCENTAGE' ? 'Percentage' : 'Amount',
+              labelText: _mode == 'PERCENTAGE' ? context.l.percentage : context.l.amount,
             ),
           ),
         ]),
         const SizedBox(height: 16),
         _row([
-          _dateField('Start date', _start, () => _pickDate(true)),
-          _dateField('End date', _end, () => _pickDate(false)),
+          _dateField(context.l.startDate, _start, () => _pickDate(true)),
+          _dateField(context.l.endDate, _end, () => _pickDate(false)),
         ]),
         const SizedBox(height: 8),
         SwitchListTile(

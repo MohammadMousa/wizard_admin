@@ -15,7 +15,7 @@ import '../utils/number_format.dart';
 
 TextStyle _figure(BuildContext context, double size) => TextStyle(
     fontFamily: Brand.fontDisplay,
-    fontFamilyFallback: const [Brand.fontArabic],
+    fontFamilyFallback: const [Brand.fontArabic, Brand.fontRiyal],
     fontSize: size,
     fontWeight: FontWeight.w700,
     height: 1.15,
@@ -569,7 +569,6 @@ class TopProductsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = WizardColors.of(context);
     final shown = products.take(5).toList();
-    final unit = currencyLabel(currency, languageOf(context));
     final best = shown.fold<double>(0, (a, p) {
       final v = (p['value'] as num?)?.toDouble() ?? 0;
       return v > a ? v : a;
@@ -581,8 +580,7 @@ class TopProductsSection extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 520),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead(context.l.homeTopProducts,
-          trailing: Text(
-              [context.l.homeThisMonth, if (unit.isNotEmpty) isolate(unit)].join(' · '),
+          trailing: Text(context.l.homeThisMonth,
               style: TextStyle(fontSize: 13, color: colors.ink3))),
       for (final p in shown)
         Padding(
@@ -594,7 +592,7 @@ class TopProductsSection extends StatelessWidget {
                   nameFor(p['names'], languageOf(context)) ?? '${p['label']}',
                   maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 12),
-              Text(fmtMoney(p['value']), style: _figure(context, 14)),
+              Text(moneyText(p['value'], currency, languageOf(context)), style: _figure(context, 14)),
             ]),
             const SizedBox(height: 5),
             ClipRRect(

@@ -38,6 +38,7 @@ import 'screens/inventory_visits_screen.dart';
 import 'screens/inventory_wastes_screen.dart';
 import 'screens/company_payments_screen.dart';
 import 'screens/my_subscription_screen.dart';
+import 'screens/shipping_screen.dart';
 import 'screens/odoo_admin_screen.dart';
 import 'screens/subscription_company_screen.dart';
 import 'screens/subscriptions_screen.dart';
@@ -97,6 +98,7 @@ import 'state/auth_state.dart';
 import 'services/app_info.dart';
 import 'config/app_config.dart';
 import 'theme/brand.dart';
+import 'utils/localized_name.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -124,10 +126,12 @@ class WizardAdminApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.watch<LocaleState>().locale;
+    uiLanguage = locale.languageCode;
     return MaterialApp(
       title: 'Wizard Admin',
       debugShowCheckedModeBanner: false,
-      locale: context.watch<LocaleState>().locale,
+      locale: locale,
       supportedLocales: LocaleState.supported,
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -184,6 +188,10 @@ class WizardAdminApp extends StatelessWidget {
         case Routes.systemConfig:
           return MaterialPageRoute(
               builder: (_) => const SystemConfigScreen(), settings: settings);
+
+        case Routes.shipping:
+          return MaterialPageRoute(
+              builder: (_) => const ShippingScreen(), settings: settings);
 
         case Routes.mySubscription:
           return MaterialPageRoute(
@@ -495,7 +503,7 @@ class WizardAdminApp extends StatelessWidget {
         case Routes.receiptInfoEdit:
           return MaterialPageRoute(
               builder: (_) => ReceiptInfoEditScreen(
-                  store: settings.arguments as Store),
+                  store: settings.arguments as Store?),
               settings: settings);
 
         case Routes.odooAdmin:
@@ -566,7 +574,7 @@ class WizardAdminApp extends StatelessWidget {
     // names shown inside the English interface.
     final ui = arabic ? Brand.fontArabic : Brand.fontUi;
     final display = arabic ? Brand.fontArabic : Brand.fontDisplay;
-    const fallback = [Brand.fontArabic, Brand.fontUi];
+    const fallback = [Brand.fontArabic, Brand.fontUi, Brand.fontRiyal];
     OutlineInputBorder soft(Color c, [double w = 1]) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: c, width: w),

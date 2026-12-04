@@ -11,6 +11,7 @@ import '../services/api_client.dart';
 import '../state/auth_state.dart';
 import '../utils/localized_name.dart';
 import '../utils/number_format.dart';
+import '../utils/locale_format.dart';
 import '../utils/purchasing_ui.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
@@ -18,6 +19,7 @@ import '../widgets/error_dialog.dart';
 import '../widgets/wizard_date_picker.dart';
 import '../widgets/wizard_filter_controls.dart';
 import '../widgets/wizard_pagination_bar.dart';
+import '../utils/branch_names.dart';
 
 /// Returns taken from customers: credit notes, refund status, and the refunds
 /// still waiting to be made on the card terminal or online provider.
@@ -110,6 +112,8 @@ class _CustomerReturnsScreenState extends State<CustomerReturnsScreen> {
       _redirectLogin();
       return;
     }
+    await ApiClient().ensureBranchNames(token);
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -286,10 +290,10 @@ class _CustomerReturnsScreenState extends State<CustomerReturnsScreen> {
                     padding: EdgeInsets.fromLTRB(pagePad(context), 12, pagePad(context), 0),
                     child: Wrap(spacing: 24, runSpacing: 4, children: [
                       Text('${l.crSummaryReturns}: ${fmtCount(_summary!['returns'])}'),
-                      Text('${l.crSummaryTotal}: ${fmtMoney(_summary!['total'])}',
+                      Text('${l.crSummaryTotal}: ${riyalText(_summary!['total'])}',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                       Text('${l.crSummaryPending}: ${fmtCount(_summary!['pendingProviderRefunds'])}'
-                          ' (${fmtMoney(_summary!['pendingProviderTotal'])})'),
+                          ' (${riyalText(_summary!['pendingProviderTotal'])})'),
                     ]),
                   ),
                 Expanded(child: _table(scheme)),
@@ -307,8 +311,26 @@ class _CustomerReturnsScreenState extends State<CustomerReturnsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+      constraints: const BoxConstraints(maxWidth: 130),
       child: Text(pending ? context.l.crPendingProvider : context.l.crRefunded,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c)),
+          softWrap: true,
+          style: TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w600, color: c)),
+    );
+  }
+
+  /// Date over time, so the date column stays narrow.
+  Widget _whenCell(dynamic v) {
+    final t = _when(v);
+    final i = t.indexOf(' ');
+    if (i < 0) return Text(t);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(isolateLtr(t.substring(0, i))),
+        Text(isolateLtr(t.substring(i + 1)),
+            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ],
     );
   }
 
@@ -323,16 +345,22 @@ class _CustomerReturnsScreenState extends State<CustomerReturnsScreen> {
       return DataRow(
         onSelectChanged: (_) => _showDetail(id),
         cells: [
-          DataCell(Text('${r['creditNoteNumber'] ?? '#$id'}')),
-          DataCell(Text(_when(r['createdAt']))),
-          DataCell(Text('${r['invoiceNumber'] ?? r['orderNumber'] ?? '—'}')),
-          DataCell(Text('${r['storeName'] ?? '—'}')),
-          DataCell(Text('${r['terminalName'] ?? '—'}')),
-          DataCell(Text('${r['cashierName'] ?? r['createdBy'] ?? '—'}')),
-          DataCell(Text(customerReturnReasonLabel(context, r['reason']?.toString()))),
-          DataCell(Text(r['refundMethod'] == 'CASH' ? l.crRefundCash : l.crRefundOriginal)),
+          DataCell(Text(isolate('${r['creditNoteNumber'] ?? '#$id'}'))),
+          DataCell(_whenCell(r['createdAt'])),
+          DataCell(Text(isolate('${r['invoiceNumber'] ?? r['orderNumber'] ?? '—'}'))),
+          DataCell(Text(branchName(r['storeName'], id: r['storeId']))),
+          DataCell(Text(isolate('${r['terminalName'] ?? '—'}'))),
+          DataCell(Text(isolate('${r['cashierName'] ?? r['createdBy'] ?? '—'}'))),
+          DataCell(ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
+              child: Text(customerReturnReasonLabel(context, r['reason']?.toString()),
+                  maxLines: 2, overflow: TextOverflow.ellipsis))),
+          DataCell(ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: Text(r['refundMethod'] == 'CASH' ? l.crRefundCash : l.crRefundOriginal,
+                  maxLines: 2, overflow: TextOverflow.ellipsis))),
           DataCell(_statusChip(r['refundStatus']?.toString())),
-          DataCell(Text('${fmtMoney(r['total'])} $cur')),
+          DataCell(Text(moneyText(r['total'], cur, languageOf(context)))),
         ],
       );
     }).toList();
@@ -367,8 +395,10 @@ class _CustomerReturnsScreenState extends State<CustomerReturnsScreen> {
                             child: SingleChildScrollView(
                               child: DataTable(
                                 showCheckboxColumn: false,
-                                columnSpacing: 22,
-                                horizontalMargin: 20,
+                                columnSpacing: 16,
+                                horizontalMargin: 16,
+                                dataRowMinHeight: 48,
+                                dataRowMaxHeight: 60,
                                 columns: [
                                   DataColumn(label: Text(l.crCreditNote, style: head)),
                                   DataColumn(label: Text(l.date, style: head)),
@@ -511,7 +541,7 @@ class _ReturnDetailDialogState extends State<_ReturnDetailDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${l.crInvoice}: ${_ret['invoiceNumber'] ?? _ret['orderNumber'] ?? '—'}   ·   ${l.branch}: ${_ret['storeName'] ?? '—'}'),
+              Text('${l.crInvoice}: ${_ret['invoiceNumber'] ?? _ret['orderNumber'] ?? '—'}   ·   ${l.branch}: ${branchName(_ret['storeName'], id: _ret['storeId'])}'),
               Text('${l.date}: ${when(_ret['createdAt'])}'),
               if (_ret['terminalName'] != null || _ret['cashierName'] != null)
                 Text('${l.crTerminal}: ${_ret['terminalName'] ?? '—'}   ·   ${l.crCashier}: ${_ret['cashierName'] ?? '—'}'),
@@ -539,9 +569,9 @@ class _ReturnDetailDialogState extends State<_ReturnDetailDialog> {
                       DataRow(cells: [
                         DataCell(Text(productNameFromRow(context, it))),
                         DataCell(Text(fmtQty(it['quantity']))),
-                        DataCell(Text(fmtMoney(it['net']))),
-                        if (context.watch<AuthState>().vatEnabled) DataCell(Text(fmtMoney(it['tax']))),
-                        DataCell(Text(fmtMoney(it['total']))),
+                        DataCell(Text(moneyText(it['net'], cur, languageOf(context)))),
+                        if (context.watch<AuthState>().vatEnabled) DataCell(Text(moneyText(it['tax'], cur, languageOf(context)))),
+                        DataCell(Text(moneyText(it['total'], cur, languageOf(context)))),
                         DataCell(Icon(it['restocked'] == true ? Icons.check : Icons.remove, size: 16)),
                       ]),
                   ],
@@ -550,7 +580,7 @@ class _ReturnDetailDialogState extends State<_ReturnDetailDialog> {
               const SizedBox(height: 8),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: Text('${l.crRefundTotal}: ${fmtMoney(_ret['total'])} $cur',
+                child: Text('${l.crRefundTotal}: ${moneyText(_ret['total'], cur, languageOf(context))}',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n_ext.dart';
@@ -221,11 +222,11 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     final rows = _items.map((s) {
       final active = s['active'] == true;
       return DataRow(cells: [
-        DataCell(Text('${s['name']}', style: const TextStyle(fontWeight: FontWeight.w600))),
-        DataCell(Text('${s['contactName'] ?? '—'}')),
-        DataCell(Text('${s['phone'] ?? '—'}', textDirection: TextDirection.ltr)),
-        DataCell(Text('${s['email'] ?? '—'}', textDirection: TextDirection.ltr)),
-        DataCell(Text('${s['taxNumber'] ?? '—'}', textDirection: TextDirection.ltr)),
+        DataCell(Text(isolate('${s['name']}'), style: const TextStyle(fontWeight: FontWeight.w600))),
+        DataCell(Text(isolate('${s['contactName'] ?? '—'}'))),
+        DataCell(Text(isolate('${s['phone'] ?? '—'}'), textDirection: TextDirection.ltr)),
+        DataCell(Text(isolate('${s['email'] ?? '—'}'), textDirection: TextDirection.ltr)),
+        DataCell(Text(isolate('${s['taxNumber'] ?? '—'}'), textDirection: TextDirection.ltr)),
         DataCell(Text(s['paymentTermsDays'] == null
             ? '—'
             : l.paymentTermsShort(fmtCount(s['paymentTermsDays'])))),
@@ -399,12 +400,15 @@ class _SupplierDialogState extends State<_SupplierDialog> {
     Widget field(String key, String label, {String? error, TextInputType? type, int lines = 1, bool ltr = false}) =>
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: TextField(
-            controller: _c[key],
-            keyboardType: type,
-            maxLines: lines,
-            textDirection: ltr ? TextDirection.ltr : null,
-            decoration: InputDecoration(labelText: label, errorText: error),
+          child: ContentDirection(
+            controller: _c[key]!,
+            builder: (_, dir) => TextField(
+              controller: _c[key],
+              keyboardType: type,
+              maxLines: lines,
+              textDirection: ltr ? TextDirection.ltr : dir,
+              decoration: InputDecoration(labelText: label, errorText: error),
+            ),
           ),
         );
     return AlertDialog(

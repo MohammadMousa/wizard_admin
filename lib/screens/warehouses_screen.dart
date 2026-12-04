@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n_ext.dart';
@@ -206,7 +207,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('${w['name']}',
+                Text(isolate('${w['name']}'),
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 if (sub.isNotEmpty)

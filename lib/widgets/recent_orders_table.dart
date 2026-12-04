@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../utils/number_format.dart';
+import '../utils/locale_format.dart';
 import 'adaptive_shell.dart';
 
 class RecentOrdersTable extends StatelessWidget {
@@ -131,7 +132,7 @@ class RecentOrdersTable extends StatelessWidget {
                           id: _displayId(o),
                           branch: _branchName(o),
                           date: _date(o),
-                          total: '${fmtMoney(o['total'])} ${o['currency'] ?? 'SAR'}',
+                          total: moneyText(o['total'], '${o['currency'] ?? ''}', languageOf(context)),
                           statusValue: o['status'] as String?,
                           scheme: scheme,
                         )
@@ -140,7 +141,7 @@ class RecentOrdersTable extends StatelessWidget {
                         id: _displayId(o),
                         branch: _branchName(o),
                         date: _date(o),
-                        total: '${fmtMoney(o['total'])} ${o['currency'] ?? 'SAR'}',
+                        total: moneyText(o['total'], '${o['currency'] ?? ''}', languageOf(context)),
                         status: '${o['status'] ?? ''}',
                         isHeader: false,
                         scheme: scheme,

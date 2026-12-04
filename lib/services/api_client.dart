@@ -14,9 +14,11 @@ import '../models/resource.dart';
 import '../models/branch_group.dart';
 import 'app_info.dart';
 import '../models/organization.dart';
+import '../models/shipping_settings.dart';
 import '../models/store.dart';
 import '../models/subscription.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/branch_names.dart';
 
 /// Server-enforced max page size for admin list/report endpoints
 /// (docs/inventory.md: "size (1–100, default 20)"). Requesting more is
@@ -422,8 +424,12 @@ class ApiClient {
     final resp = await _http.get(_uri('/api/admin/reports/stores'),
         headers: _headers(token: token));
     if (resp.statusCode == 200) {
-      return (jsonDecode(utf8.decode(resp.bodyBytes)) as List)
+      final rows = (jsonDecode(utf8.decode(resp.bodyBytes)) as List)
           .cast<Map<String, dynamic>>();
+      for (final r in rows) {
+        BranchNames.remember(id: r['id'], code: r['name'], displayName: r['display_name']);
+      }
+      return rows;
     }
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
@@ -1264,9 +1270,13 @@ class ApiClient {
   Future<List<Store>> getAdminStores(String token) async {
     final resp = await _http.get(_uri('/api/stores/admin'), headers: _headers(token: token));
     if (resp.statusCode == 200) {
-      return (jsonDecode(utf8.decode(resp.bodyBytes)) as List)
+      final stores = (jsonDecode(utf8.decode(resp.bodyBytes)) as List)
           .map((e) => Store.fromJson(e as Map<String, dynamic>))
           .toList();
+      for (final st in stores) {
+        BranchNames.remember(id: st.id, code: st.name, displayName: st.displayName);
+      }
+      return stores;
     }
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
@@ -1292,6 +1302,15 @@ class ApiClient {
           .map((r) => Store(id: (r['id'] as num).toInt(), name: r['name'].toString()))
           .toList();
     }
+  }
+
+  /// Loads branch display names once, for screens whose rows carry only the
+  /// branch code. Never fails: without names the codes are shown.
+  Future<void> ensureBranchNames(String? token) async {
+    if (token == null || !BranchNames.isEmpty) return;
+    try {
+      await getStoresForPicker(token);
+    } catch (_) {}
   }
 
   Future<Map<String, dynamic>?> getStoreAdminDetails(int storeId, {required String token}) async {
@@ -2473,6 +2492,30 @@ class ApiClient {
   Future<void> postSubscriptionAction(String token, int org, String path,
           [Map<String, dynamic>? body]) =>
       _subscriptionCall('POST', '/$org/$path', token, body);
+
+  // ── Shipping (per branch) ─────────────────────────────────────────────────
+
+  Future<ShippingSettings> getShippingSettings(String token, int storeId) async {
+    final resp = await _http.get(_uri('/api/stores/$storeId/shipping'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) {
+      return ShippingSettings.fromJson(
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>);
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// Sends the whole settings; returns them as the server saved them.
+  Future<ShippingSettings> saveShippingSettings(
+      String token, int storeId, Map<String, dynamic> settings) async {
+    final resp = await _http.put(_uri('/api/stores/$storeId/shipping'),
+        headers: _headers(token: token), body: jsonEncode(settings));
+    if (resp.statusCode == 200) {
+      return ShippingSettings.fromJson(
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>);
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
 
   // ── Receipt info ──────────────────────────────────────────────────────────
 

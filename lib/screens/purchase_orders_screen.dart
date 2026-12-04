@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -245,13 +246,13 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
         onSelectChanged: (_) => _open(id),
         cells: [
           DataCell(Text('#$id')),
-          DataCell(Text('${o['supplierName'] ?? '—'}')),
+          DataCell(Text(isolate('${o['supplierName'] ?? '—'}'))),
           DataCell(Text(_orderPlace(o))),
-          DataCell(Text('${o['reference'] ?? '—'}')),
+          DataCell(Text(isolate('${o['reference'] ?? '—'}'))),
           DataCell(PoStatusChip(o['status']?.toString())),
           DataCell(Text(fmtCount(o['itemCount']))),
           DataCell(Text(fmtMoney(o['total']))),
-          DataCell(Text('${o['expectedDate'] ?? '—'}')),
+          DataCell(Text(isolate('${o['expectedDate'] ?? '—'}'))),
           DataCell(Text(created)),
         ],
       );

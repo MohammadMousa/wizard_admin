@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -288,12 +289,12 @@ class _SupplierPaymentsScreenState extends State<SupplierPaymentsScreen> {
         cells: [
           DataCell(Text('#$id')),
           DataCell(Text(_when(r['paidAt']))),
-          DataCell(Text('${r['supplierName'] ?? '—'}')),
+          DataCell(Text(isolate('${r['supplierName'] ?? '—'}'))),
           DataCell(Text(paymentMethodLabel(context, r['method']?.toString()))),
-          DataCell(Text('${r['reference'] ?? '—'}')),
+          DataCell(Text(isolate('${r['reference'] ?? '—'}'))),
           DataCell(Text(fmtMoney(r['amount']))),
           DataCell(_statusChip(r['status']?.toString())),
-          DataCell(Text('${r['createdBy'] ?? '—'}')),
+          DataCell(Text(isolate('${r['createdBy'] ?? '—'}'))),
         ],
       );
     }).toList();
@@ -502,7 +503,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                   rows: [
                     for (final a in allocations)
                       DataRow(cells: [
-                        DataCell(Text('${a['supplierInvoiceNo'] ?? '#${a['goodsReceiptId']}'}')),
+                        DataCell(Text(isolate('${a['supplierInvoiceNo'] ?? '#${a['goodsReceiptId']}'}'))),
                         DataCell(Text(_when(a['receivedAt']))),
                         DataCell(Text(fmtMoney(a['invoiceTotal']))),
                         DataCell(Text(fmtMoney(a['amount']))),

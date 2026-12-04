@@ -13,6 +13,7 @@ import '../widgets/admin_sidebar.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/payment_unavailable_note.dart';
 import '../widgets/product_image.dart';
+import '../utils/localized_name.dart';
 
 class PaymentMethodsScreen extends StatefulWidget {
   /// The store whose own on/off setting is edited. Null = the server-wide
@@ -60,7 +61,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     final newActive = !method.effectiveActive;
     final token = context.read<AuthState>().token;
     if (_isGlobal) {
-      final name = (method.displayName?['en'] as String?) ?? method.key;
+      final name = (method.displayName?[uiLanguage] as String?) ?? (method.displayName?['en'] as String?) ?? method.key;
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(

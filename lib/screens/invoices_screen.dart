@@ -11,6 +11,7 @@ import '../services/api_client.dart';
 import '../state/auth_state.dart';
 import '../utils/localized_name.dart';
 import '../utils/number_format.dart';
+import '../utils/locale_format.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/wizard_date_picker.dart';
@@ -280,18 +281,18 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       final branch = parseLocalizedName(r['storeDisplayName'], fallback: '${r['storeName'] ?? '—'}');
       final cur = '${r['currency'] ?? ''}';
       return DataRow(cells: [
-        DataCell(Text('${r['invoiceNumber'] ?? '—'}',
+        DataCell(Text(isolate('${r['invoiceNumber'] ?? '—'}'),
             textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w600))),
         DataCell(Text(when == null ? '—' : _dtFmt.format(when))),
-        DataCell(Text('${r['orderNumber'] ?? r['orderId'] ?? '—'}')),
+        DataCell(Text(isolate('${r['orderNumber'] ?? r['orderId'] ?? '—'}'))),
         DataCell(Text(branch)),
-        DataCell(Text('${r['terminalName'] ?? '—'}')),
-        DataCell(Text('${r['cashierName'] ?? '—'}')),
-        DataCell(Text('${r['paymentMethod'] ?? '—'}')),
-        DataCell(Text(fmtMoney(r['subtotal']))),
-        if (context.watch<AuthState>().vatEnabled) DataCell(Text(fmtMoney(r['tax']))),
-        DataCell(Text('${fmtMoney(r['total'])} $cur')),
-        DataCell(Text(((r['refunded'] as num?) ?? 0) > 0 ? '${fmtMoney(r['refunded'])} $cur' : '—')),
+        DataCell(Text(isolate('${r['terminalName'] ?? '—'}'))),
+        DataCell(Text(isolate('${r['cashierName'] ?? '—'}'))),
+        DataCell(Text(paymentProviderLabel(r['paymentMethod'], l))),
+        DataCell(Text(moneyText(r['subtotal'], cur, languageOf(context)))),
+        if (context.watch<AuthState>().vatEnabled) DataCell(Text(moneyText(r['tax'], cur, languageOf(context)))),
+        DataCell(Text(moneyText(r['total'], cur, languageOf(context)))),
+        DataCell(Text(((r['refunded'] as num?) ?? 0) > 0 ? moneyText(r['refunded'], cur, languageOf(context)) : '—')),
         DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(
               tooltip: l.openHtml,

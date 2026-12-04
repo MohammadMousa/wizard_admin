@@ -10,6 +10,7 @@ import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
 import '../state/deployment_state.dart';
+import '../theme/brand.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -59,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (_locked) return;
     if (_username.text.trim().isEmpty || _password.text.isEmpty) {
-      setState(() => _error = 'Username and password are required.');
+      setState(() => _error = AppLocalizations.of(context).loginRequired);
       return;
     }
     setState(() { _loading = true; _error = null; });
@@ -109,132 +110,256 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
+    final l = AppLocalizations.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final form = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 400),
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: _form(context, l, scheme, showBrand: !wide),
+      ),
+    );
     return Scaffold(
       backgroundColor: scheme.surfaceContainerLowest,
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: Card(
-            margin: const EdgeInsets.all(24),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(Icons.admin_panel_settings_outlined,
-                            color: scheme.onPrimary, size: 22),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(AppLocalizations.of(context).appTitle,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                  if (context.watch<DeploymentState>().companyName != null) ...[
-                    const SizedBox(height: 12),
-                    Text(context.watch<DeploymentState>().companyName!,
-                        style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
-                  ],
-                  const SizedBox(height: 32),
-                  TextField(
-                    controller: _username,
-                    enabled: !_locked,
-                    autofocus: true,
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context).loginUsername,
-                      prefixIcon: const Icon(Icons.person_outline),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _password,
-                    enabled: !_locked,
-                    obscureText: _obscure,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _login(),
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context).loginPassword,
-                      prefixIcon: const Icon(Icons.key_outlined),
-                      suffixIcon: IconButton(
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                  ),
-                  if (!context.watch<DeploymentState>().isSingleTenant) ...[
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _companyCode,
-                      enabled: !_locked,
-                      autocorrect: false,
-                      textDirection: TextDirection.ltr,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _login(),
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context).loginCompanyCode,
-                        prefixIcon: const Icon(Icons.apartment_outlined),
-                      ),
-                    ),
-                  ],
-                  if (_locked || _error != null) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: scheme.errorContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _locked
-                            ? '$_lockMessage Try again in $_countdown'
-                            : _error!,
-                        style: TextStyle(
-                            color: scheme.onErrorContainer, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: (_loading || _locked) ? null : _login,
-                    style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16)),
-                    child: _loading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(AppLocalizations.of(context).loginSignIn, style: const TextStyle(fontSize: 16)),
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton.icon(
-                    onPressed: () => context.read<LocaleState>().toggle(),
-                    icon: const Icon(Icons.translate, size: 18),
-                    label: Text(context.watch<LocaleState>().isArabic
-                        ? AppLocalizations.of(context).languageEnglish
-                        : AppLocalizations.of(context).languageArabic),
-                  ),
-                ],
-              ),
+      body: wide
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Expanded(flex: 5, child: _BrandPanel()),
+                Expanded(
+                  flex: 4,
+                  child: Center(child: SingleChildScrollView(child: form)),
+                ),
+              ],
+            )
+          : Center(child: SingleChildScrollView(child: form)),
+    );
+  }
+
+  Widget _form(BuildContext context, AppLocalizations l, ColorScheme scheme,
+      {required bool showBrand}) {
+    final text = Theme.of(context).textTheme;
+    final company = context.watch<DeploymentState>().companyName;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showBrand) ...[
+          const Center(child: _BrandMark(size: 56)),
+          const SizedBox(height: 12),
+          Text(l.loginTagline,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 28),
+        ],
+        Text(l.loginWelcome, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(company ?? l.loginSubtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 28),
+        TextField(
+          controller: _username,
+          enabled: !_locked,
+          autofocus: true,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(
+            labelText: l.loginUsername,
+            prefixIcon: const Icon(Icons.person_outline),
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _password,
+          enabled: !_locked,
+          obscureText: _obscure,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _login(),
+          decoration: InputDecoration(
+            labelText: l.loginPassword,
+            prefixIcon: const Icon(Icons.key_outlined),
+            suffixIcon: IconButton(
+              icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              onPressed: () => setState(() => _obscure = !_obscure),
             ),
           ),
         ),
+        if (!context.watch<DeploymentState>().isSingleTenant) ...[
+          const SizedBox(height: 16),
+          TextField(
+            controller: _companyCode,
+            enabled: !_locked,
+            autocorrect: false,
+            textDirection: TextDirection.ltr,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _login(),
+            decoration: InputDecoration(
+              labelText: l.loginCompanyCode,
+              prefixIcon: const Icon(Icons.apartment_outlined),
+            ),
+          ),
+        ],
+        if (_locked || _error != null) ...[
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: scheme.errorContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              _locked ? '$_lockMessage ${l.loginTryAgainIn(_countdown)}' : _error!,
+              style: TextStyle(color: scheme.onErrorContainer, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: (_loading || _locked) ? null : _login,
+          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+          child: _loading
+              ? const SizedBox(
+                  width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(l.loginSignIn, style: const TextStyle(fontSize: 16)),
+        ),
+        const SizedBox(height: 12),
+        TextButton.icon(
+          onPressed: () => context.read<LocaleState>().toggle(),
+          icon: const Icon(Icons.translate, size: 18),
+          label: Text(context.watch<LocaleState>().isArabic ? l.languageEnglish : l.languageArabic),
+        ),
+      ],
+    );
+  }
+}
+
+/// The Wizard mark: a saffron spark on a plum tile, then the name.
+class _BrandMark extends StatelessWidget {
+  final double size;
+  final Color? nameColor;
+  const _BrandMark({required this.size, this.nameColor});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: const Color(0xFF3B1F5E),
+              borderRadius: BorderRadius.circular(size * 0.28),
+              border: Border.all(color: Brand.saffron.withValues(alpha: 0.6), width: 1.5),
+            ),
+            child: Icon(Icons.auto_awesome, color: Brand.saffron, size: size * 0.55),
+          ),
+          SizedBox(width: size * 0.3),
+          Text('Wizard',
+              style: TextStyle(
+                  fontFamily: Brand.fontDisplay,
+                  fontWeight: FontWeight.w700,
+                  fontSize: size * 0.62,
+                  letterSpacing: -0.5,
+                  color: nameColor ?? Theme.of(context).colorScheme.primary)),
+        ],
+      );
+}
+
+/// Left side of the wide sign-in page: the brand on a plum gradient with a
+/// short tagline and what the dashboard is for.
+class _BrandPanel extends StatelessWidget {
+  const _BrandPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    const onPlum = Color(0xFFF1EBFA);
+    Widget point(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, color: Brand.saffron, size: 18),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Text(text,
+                    style: TextStyle(color: onPlum.withValues(alpha: 0.9), fontSize: 15))),
+          ]),
+        );
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFF3B1F5E), Color(0xFF241238)],
+        ),
+      ),
+      child: Stack(
+        children: [
+          // Soft saffron glow and rings, for depth without an image.
+          PositionedDirectional(
+            end: -120,
+            top: -120,
+            child: Container(
+              width: 380,
+              height: 380,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [
+                  Brand.saffron.withValues(alpha: 0.28),
+                  Brand.saffron.withValues(alpha: 0),
+                ]),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            start: -90,
+            bottom: -90,
+            child: Container(
+              width: 300,
+              height: 300,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withValues(alpha: 0.06), width: 40),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 48),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _BrandMark(size: 44, nameColor: Colors.white),
+                const Spacer(),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Text(l.loginTagline,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 32),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(children: [
+                    point(Icons.insights_outlined, l.loginPoint1),
+                    point(Icons.point_of_sale_outlined, l.loginPoint2),
+                    point(Icons.inventory_2_outlined, l.loginPoint3),
+                  ]),
+                ),
+                const Spacer(),
+                Text(l.appTitle,
+                    style: TextStyle(color: onPlum.withValues(alpha: 0.5), fontSize: 12)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

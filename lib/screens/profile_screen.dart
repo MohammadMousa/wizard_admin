@@ -263,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             const SizedBox(height: 12),
                             TextFormField(
-                              initialValue: roleDisplayName(auth.roleName),
+                              initialValue: roleDisplayName(auth.roleName, context.l),
                               readOnly: true,
                               decoration: InputDecoration(
                                 labelText: context.l.role,

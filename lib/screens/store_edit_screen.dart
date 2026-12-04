@@ -1,5 +1,6 @@
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -250,10 +251,14 @@ class _StoreEditScreenState extends State<StoreEditScreen> {
                                         labelText: context.l.arabicNameLabel,),
                                   ),
                                   const SizedBox(height: 10),
-                                  TextField(
+                                  ContentDirection(
                                     controller: _nameEnCtrl,
-                                    decoration: InputDecoration(
-                                        labelText: context.l.englishLabel,),
+                                    builder: (_, dir) => TextField(
+                                      controller: _nameEnCtrl,
+                                      textDirection: dir,
+                                      decoration: InputDecoration(
+                                          labelText: context.l.englishLabel,),
+                                    ),
                                   ),
                                   const SizedBox(height: 20),
 

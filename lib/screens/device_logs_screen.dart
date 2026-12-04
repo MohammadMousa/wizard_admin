@@ -3,6 +3,7 @@ import '../l10n/l10n_ext.dart';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -361,8 +362,8 @@ class _DeviceLogsScreenState extends State<DeviceLogsScreen> {
                                 }),
                                 cells: [
                                   DataCell(Text(_date(row['createdAt']))),
-                                  DataCell(Text('${row['deviceName'] ?? row['deviceId'] ?? '—'}')),
-                                  DataCell(Text('${row['storeName'] ?? '—'}')),
+                                  DataCell(Text(isolate('${row['deviceName'] ?? row['deviceId'] ?? '—'}'))),
+                                  DataCell(Text(isolate('${row['storeName'] ?? '—'}'))),
                                   DataCell(Text(fmtSize(row['sizeBytes']))),
                                   DataCell(TextButton.icon(
                                     icon: const Icon(Icons.open_in_new, size: 16),

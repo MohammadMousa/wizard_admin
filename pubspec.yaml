@@ -51,3 +51,8 @@ flutter:
           weight: 600
         - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
           weight: 700
+    # Saudi Riyal sign (U+20C1), shared with wizard_pos and wizard_client
+    # (SIL OFL, Emran Alhaddad: assets/fonts/OFL-SaudiRiyal.txt).
+    - family: SaudiRiyal
+      fonts:
+        - asset: assets/fonts/SaudiRiyal.ttf

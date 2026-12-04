@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/organization.dart';
 import '../models/subscription.dart';
 import '../services/api_client.dart';
+import '../utils/branch_names.dart';
 
 class AuthState extends ChangeNotifier {
   String? _token;
@@ -204,6 +205,7 @@ class AuthState extends ChangeNotifier {
 
   /// Switches the organization the super-admin acts as.
   void selectOrganization(Organization org) {
+    BranchNames.clear();
     _setActing(org);
     final key = _actingOrgKey;
     SharedPreferences.getInstance().then((p) => p.setInt(key, org.id));
@@ -340,6 +342,7 @@ class AuthState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    BranchNames.clear();
     final oldToken = _token;
     _token = null;
     _username = null;

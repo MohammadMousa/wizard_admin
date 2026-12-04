@@ -77,7 +77,7 @@ class _RoleEditScreenState extends State<RoleEditScreen> {
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Name is required.');
+      setState(() => _error = context.l.roleNameRequired);
       return;
     }
     final token = context.read<AuthState>().token;
@@ -176,7 +176,7 @@ class _RoleEditScreenState extends State<RoleEditScreen> {
                         padding: const EdgeInsets.all(24),
                         children: [
                           Text(
-                            _isCreate ? 'New role' : (readOnly ? 'Role' : 'Edit role'),
+                            _isCreate ? context.l.newRole : (readOnly ? context.l.roleTitle : context.l.editRole),
                             style: Theme.of(context)
                                 .textTheme
                                 .headlineSmall
@@ -184,9 +184,9 @@ class _RoleEditScreenState extends State<RoleEditScreen> {
                           ),
                           const SizedBox(height: 16),
                           if (widget.role?.fixed == true)
-                            _Note('This role is fixed and cannot be changed.')
+                            _Note(context.l.roleFixedNote)
                           else if (readOnly && widget.role != null)
-                            _Note('You can only view this role.'),
+                            _Note(context.l.roleViewOnlyNote),
                           TextField(
                             controller: _name,
                             enabled: !readOnly,
@@ -280,7 +280,7 @@ class _RoleEditScreenState extends State<RoleEditScreen> {
                             children: [
                               TextButton(
                                 onPressed: () => Navigator.of(context).pop(),
-                                child: Text(readOnly ? 'Back' : 'Cancel'),
+                                child: Text(readOnly ? context.l.back : context.l.cancel),
                               ),
                               if (!readOnly) ...[
                                 const SizedBox(width: 8),

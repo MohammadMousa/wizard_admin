@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n_ext.dart';
+import 'localized_name.dart';
 
 /// Shared bits for the stock transfer screens.
 const kTransferStatuses = ['DRAFT', 'DISPATCHED', 'RECEIVED', 'CANCELLED'];
@@ -49,7 +50,7 @@ String placeDisplayName(BuildContext context, dynamic displayName, String? fallb
   if (displayName is Map) {
     final preferred = (displayName[lang] ?? '').toString().trim();
     if (preferred.isNotEmpty) return preferred;
-    for (final v in [displayName['en'], displayName['ar']]) {
+    for (final v in [displayName[uiLanguage], displayName['en'], displayName['ar']]) {
       if (v != null && v.toString().trim().isNotEmpty) return v.toString();
     }
   }

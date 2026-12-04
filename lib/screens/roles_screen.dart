@@ -10,6 +10,7 @@ import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/framed_card.dart';
+import '../utils/role_labels.dart';
 
 class RolesScreen extends StatefulWidget {
   const RolesScreen({super.key});
@@ -71,7 +72,7 @@ class _RolesScreenState extends State<RolesScreen> {
     final done = await confirmAndDelete(
       context,
       title: context.l.deleteRoleQ,
-      message: 'Delete "${r.name}"? This cannot be undone.',
+      message: context.l.deleteRoleBody(r.builtIn ? roleDisplayName(r.name, context.l) : r.name),
       action: () => ApiClient().deleteRole(r.id, token: token),
     );
     if (done) _load();
@@ -174,7 +175,9 @@ class _RoleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final kind = role.fixed ? 'Built-in · fixed' : role.builtIn ? 'Built-in' : 'Custom';
+    final kind = role.fixed
+        ? context.l.roleBuiltInFixed
+        : role.builtIn ? context.l.roleBuiltIn : context.l.roleCustom;
     return FramedCard(
       onTap: onOpen,
       child: Row(
@@ -190,7 +193,7 @@ class _RoleCard extends StatelessWidget {
                     const SizedBox(width: 4),
                   ],
                   Flexible(
-                    child: Text(role.name,
+                    child: Text(role.builtIn ? roleDisplayName(role.name, context.l) : role.name,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                   ),
@@ -210,7 +213,7 @@ class _RoleCard extends StatelessWidget {
               ],
             ),
           ),
-          TextButton(onPressed: onOpen, child: Text(canEdit ? 'Edit' : 'View')),
+          TextButton(onPressed: onOpen, child: Text(canEdit ? context.l.edit : context.l.view)),
           if (canDelete)
             IconButton(
               tooltip: context.l.delete,

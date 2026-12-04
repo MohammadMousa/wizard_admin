@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
@@ -106,7 +107,7 @@ class _PayablesScreenState extends State<PayablesScreen> {
       return DataRow(
         onSelectChanged: (_) => _showInvoices(r),
         cells: [
-          DataCell(Text('${r['supplierName'] ?? '#$id'}')),
+          DataCell(Text(isolate('${r['supplierName'] ?? '#$id'}'))),
           DataCell(money(r['owed'], bold: true)),
           DataCell(money(r['overdue'], color: overdue > 0 ? red : null, bold: overdue > 0)),
           DataCell(money(r['notYetDue'])),
@@ -312,7 +313,7 @@ class _InvoicesDialog extends StatelessWidget {
                   rows: [
                     for (final i in invoices)
                       DataRow(cells: [
-                        DataCell(Text('${i['supplierInvoiceNo'] ?? '#${i['goodsReceiptId']}'}')),
+                        DataCell(Text(isolate('${i['supplierInvoiceNo'] ?? '#${i['goodsReceiptId']}'}'))),
                         DataCell(Text(_day(i['receivedAt']))),
                         DataCell(Text(_day(i['dueDate']))),
                         DataCell(Text(

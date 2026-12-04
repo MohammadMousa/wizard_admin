@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n_ext.dart';
@@ -326,7 +327,7 @@ class _ProductCostsScreenState extends State<ProductCostsScreen> {
       final dirty = (_ctrls[id]?.text.trim() ?? '') != (_original[id] ?? '');
       return DataRow(cells: [
         DataCell(Text(productNameFromRow(context, it))),
-        DataCell(Text('${it['barcode'] ?? ''}')),
+        DataCell(Text(isolate('${it['barcode'] ?? ''}'))),
         DataCell(Text(fmtMoney(it['price']))),
         DataCell(canEdit
             ? SizedBox(

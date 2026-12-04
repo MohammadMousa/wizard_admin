@@ -16,6 +16,7 @@ import '../widgets/person_roles_section.dart';
 import '../widgets/personal_details_form.dart';
 import '../widgets/form_page.dart';
 import '../widgets/error_dialog.dart';
+import '../utils/role_labels.dart';
 
 // Accounts (the `users` table) is platform/organization level only now —
 // SUPER_ADMIN (system-wide, no organization) or ORGANIZATION_OWNER (scoped
@@ -403,7 +404,7 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
                                       ...roles.map(
                                         (r) => DropdownMenuItem<String?>(
                                           value: r,
-                                          child: Text(r),
+                                          child: Text(roleDisplayName(r, context.l)),
                                         ),
                                       ),
                                     ],
