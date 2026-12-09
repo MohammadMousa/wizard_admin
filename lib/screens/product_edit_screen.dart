@@ -1,3 +1,5 @@
+import '../widgets/product_stock_levels.dart';
+import '../widgets/product_units_section.dart';
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -801,6 +803,20 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
                                       ),
 
 
+
+                                  const SizedBox(height: 24),
+                                  if (_isCreate)
+                                    Text(context.l.productUnitsSaveFirst,
+                                        style: TextStyle(
+                                            fontSize: 12,
+                                            color: Theme.of(context).colorScheme.outline))
+                                  else
+                                    ProductUnitsSection(productId: widget.productId!),
+                                  if (!_isCreate &&
+                                      context.read<AuthState>().hasPermission('MANAGE_INVENTORY')) ...[
+                                    const SizedBox(height: 24),
+                                    ProductStockLevels(productId: widget.productId!),
+                                  ],
 
                                   const SizedBox(height: 40),
                                 ],

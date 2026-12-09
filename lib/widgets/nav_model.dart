@@ -71,6 +71,10 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
         ],
         if (can('MANAGE_INVENTORY'))
           NavPage(Routes.inventoryAdjust, l.navStockEntry, Icons.playlist_add_outlined),
+        if (stockWork || can('VIEW_INVENTORY')) ...[
+          NavPage(Routes.lowStock, l.navLowStock, Icons.notification_important_outlined),
+          NavPage(Routes.inventoryBatches, l.navBatches, Icons.event_busy_outlined),
+        ],
         if (stockWork) NavPage(Routes.stockTransfers, l.navStockTransfers, Icons.swap_horiz_outlined),
         if (can('VIEW_COSTS')) NavPage(Routes.productCosts, l.navCosts, Icons.price_change_outlined),
         if (stockWork) NavPage(Routes.stocktakes, l.navStocktakes, Icons.fact_check_outlined),
@@ -110,11 +114,35 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
           NavPage(Routes.advertisements, l.navAdvertisements, Icons.burst_mode_outlined),
           NavPage(Routes.landingPages, l.navPages, Icons.web_outlined),
         ],
+        if (can('EDIT_RESOURCES') || auth.canManageSettings)
+          NavPage(Routes.customerApp, l.navCustomerApp, Icons.phone_iphone_outlined),
         // Offers exist from backend api level 2; older backends have no endpoint.
         if (auth.apiLevel >= 2 && can('VIEW_OFFERS'))
           NavPage(Routes.offers, l.navOffers, Icons.local_offer_outlined),
         if (auth.apiLevel >= 3 && can('VIEW_COUPONS'))
           NavPage(Routes.coupons, l.navCoupons, Icons.confirmation_number_outlined),
+      ]),
+    ]),
+    Workspace('customers', l.navCustomers, Icons.groups_outlined, [
+      NavSection([
+        if (can('VIEW_CUSTOMERS') || can('MANAGE_CUSTOMERS') || can('SELL_ON_CREDIT'))
+          NavPage(Routes.customers, l.navCustomerList, Icons.person_outline),
+        if (can('VIEW_CUSTOMERS') || can('MANAGE_CUSTOMERS'))
+          NavPage(Routes.receivables, l.navReceivables, Icons.request_quote_outlined),
+      ]),
+    ]),
+    Workspace('accounting', l.navAccounting, Icons.account_balance_wallet_outlined, [
+      NavSection([
+        if (can('VIEW_ACCOUNTING')) ...[
+          NavPage(Routes.ledger, l.navLedger, Icons.menu_book_outlined),
+          NavPage(Routes.profitLoss, l.navProfitLoss, Icons.stacked_line_chart_outlined),
+        ],
+        if (can('VIEW_ACCOUNTING') && can('VIEW_COSTS'))
+          NavPage(Routes.profitItems, l.navProfitItems, Icons.paid_outlined),
+        if (can('VIEW_ACCOUNTING')) ...[
+          NavPage(Routes.treasuryAccounts, l.navTreasuryAccounts, Icons.savings_outlined),
+          NavPage(Routes.accountingCategories, l.navAccountingCategories, Icons.label_outline),
+        ],
       ]),
     ]),
     Workspace('admin', l.navAdministration, Icons.admin_panel_settings_outlined, [

@@ -37,6 +37,12 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// The server refused one form field; [field] is its name in the request.
+class FieldInvalidException extends ApiException {
+  final String field;
+  const FieldInvalidException(this.field, String message) : super(400, message);
+}
+
 /// Removing a payment account was refused: payments are still waiting there.
 class PaymentsPendingException extends ApiException {
   final int pending;
@@ -1662,10 +1668,14 @@ class ApiClient {
 
   /// Creates a POS terminal on [storeId] plus its first activation code.
   Future<ActivationCode> createTerminalActivation(int storeId, String? name,
-      {required String token}) async {
+      {String? nameAr, required String token}) async {
     final resp = await _http.post(_uri('/api/admin/devices/activation-codes'),
         headers: _headers(token: token),
-        body: jsonEncode({'storeId': storeId, if (name != null && name.isNotEmpty) 'name': name}));
+        body: jsonEncode({
+          'storeId': storeId,
+          if (name != null && name.isNotEmpty) 'name': name,
+          if (nameAr != null && nameAr.isNotEmpty) 'nameAr': nameAr,
+        }));
     if (resp.statusCode == 200 || resp.statusCode == 201) {
       return ActivationCode.fromJson(jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>);
     }
@@ -2759,8 +2769,10 @@ class ApiClient {
 
   // ── Landing page ──────────────────────────────────────────────────────────
 
-  Future<Map<String, dynamic>?> getLandingPage(String pageKey, String? token, {int? storeId}) async {
-    final query = storeId != null ? '?storeId=$storeId' : '';
+  Future<Map<String, dynamic>?> getLandingPage(String pageKey, String? token,
+      {int? storeId, String? lang}) async {
+    final params = [if (storeId != null) 'storeId=$storeId', if (lang != null) 'lang=$lang'];
+    final query = params.isEmpty ? '' : '?${params.join('&')}';
     final resp = await _http.get(_uri('/api/landing/$pageKey$query'), headers: _headers(token: token));
     if (resp.statusCode == 404) return null;
     if (resp.statusCode == 200) {
@@ -2770,6 +2782,163 @@ class ApiClient {
   }
 
   // ── Reports ───────────────────────────────────────────────────────────────
+
+  // ── Batches, expiry and low stock ─────────────────────────────────────────
+
+  Future<Map<String, dynamic>> getStockBatches(String token, Map<String, String> query) =>
+      _accounting('GET', '/api/admin/inventory/batches', token, query: query);
+
+  Future<Map<String, dynamic>> writeOffBatch(String token, int id, String? reason) =>
+      _accounting('POST', '/api/admin/inventory/batches/$id/write-off', token,
+          body: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<List<Map<String, dynamic>>> getLowStock(String token, {int? locationId}) async {
+    final data = await _accounting('GET', '/api/admin/inventory/low-stock', token,
+        query: {if (locationId != null) 'locationId': '$locationId'});
+    return ((data['items'] as List?) ?? const []).cast<Map<String, dynamic>>();
+  }
+
+  /// A level left out stays as it is; null clears it.
+  Future<void> setStockLevels(String token, int productId, Map<String, dynamic> levels) =>
+      _accounting('PUT', '/api/admin/inventory/stock-levels/$productId', token, body: levels);
+
+  Future<Map<String, dynamic>> getInventoryAlerts(String token, {int days = 30}) =>
+      _accounting('GET', '/api/admin/inventory/alerts', token, query: {'days': '$days'});
+
+  // ── Product units (a carton of 12) ────────────────────────────────────────
+
+  Future<List<Map<String, dynamic>>> getProductUnits(int productId, String token) async {
+    final data = await _accounting('GET', '/api/products/$productId/units', token);
+    return ((data['items'] as List?) ?? const []).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> createProductUnit(int productId, Map<String, dynamic> body, String token) =>
+      _accounting('POST', '/api/products/$productId/units', token, body: body);
+
+  Future<void> updateProductUnit(int productId, int unitId, Map<String, dynamic> body, String token) =>
+      _accounting('PUT', '/api/products/$productId/units/$unitId', token, body: body);
+
+  Future<void> deleteProductUnit(int productId, int unitId, String token) async {
+    final resp = await _http.delete(_uri('/api/products/$productId/units/$unitId'), headers: _headers(token: token));
+    if (resp.statusCode == 200 || resp.statusCode == 204) return;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // ── Accounting ────────────────────────────────────────────────────────────
+
+  Future<Map<String, dynamic>> _accounting(String method, String path, String token,
+      {Map<String, String>? query, Object? body}) async {
+    final uri = _uri(path).replace(queryParameters: query == null || query.isEmpty ? null : query);
+    final headers = _headers(token: token);
+    final http.Response resp;
+    switch (method) {
+      case 'POST':
+        resp = await _http.post(uri, headers: headers, body: jsonEncode(body ?? const {}));
+      case 'PUT':
+        resp = await _http.put(uri, headers: headers, body: jsonEncode(body ?? const {}));
+      default:
+        resp = await _http.get(uri, headers: headers);
+    }
+    if (resp.statusCode >= 200 && resp.statusCode < 300) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<List<Map<String, dynamic>>> getTreasuryAccounts(String token) async =>
+      (((await _accounting('GET', '/api/admin/treasury-accounts', token))['items'] as List?) ?? const [])
+          .cast<Map<String, dynamic>>();
+
+  Future<void> createTreasuryAccount(String token, Map<String, dynamic> body) =>
+      _accounting('POST', '/api/admin/treasury-accounts', token, body: body);
+
+  Future<void> updateTreasuryAccount(String token, int id, Map<String, dynamic> body) =>
+      _accounting('PUT', '/api/admin/treasury-accounts/$id', token, body: body);
+
+  Future<List<Map<String, dynamic>>> getAccountingCategories(String token, {String? kind}) async =>
+      (((await _accounting('GET', '/api/admin/accounting-categories', token,
+              query: {if (kind != null) 'kind': kind}))['items'] as List?) ??
+              const [])
+          .cast<Map<String, dynamic>>();
+
+  Future<void> createAccountingCategory(String token, Map<String, dynamic> body) =>
+      _accounting('POST', '/api/admin/accounting-categories', token, body: body);
+
+  Future<void> updateAccountingCategory(String token, int id, Map<String, dynamic> body) =>
+      _accounting('PUT', '/api/admin/accounting-categories/$id', token, body: body);
+
+  Future<Map<String, dynamic>> getLedger(String token, Map<String, String> query) =>
+      _accounting('GET', '/api/admin/ledger', token, query: query);
+
+  Future<void> createLedgerEntry(String token, Map<String, dynamic> body) =>
+      _accounting('POST', '/api/admin/ledger', token, body: body);
+
+  Future<void> transferBetweenAccounts(String token, Map<String, dynamic> body) =>
+      _accounting('POST', '/api/admin/ledger/transfer', token, body: body);
+
+  Future<void> voidLedgerEntry(String token, int id, String? reason) =>
+      _accounting('POST', '/api/admin/ledger/$id/void', token,
+          body: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<Map<String, dynamic>> getProfitLoss(String token, Map<String, String> query) =>
+      _accounting('GET', '/api/admin/reports/profit-loss', token, query: query);
+
+  Future<Map<String, dynamic>> getProfitItems(String token, Map<String, String> query) =>
+      _accounting('GET', '/api/admin/reports/profit-items', token, query: query);
+
+  // ── Customer credit ───────────────────────────────────────────────────────
+
+  Future<Map<String, dynamic>> getCustomers(String token, Map<String, String> query) =>
+      _accounting('GET', '/api/admin/customers', token, query: query);
+
+  Future<Map<String, dynamic>> createCustomer(String token, Map<String, dynamic> body) =>
+      _accounting('POST', '/api/admin/customers', token, body: body);
+
+  Future<Map<String, dynamic>> updateCustomer(String token, int id, Map<String, dynamic> body) =>
+      _accounting('PUT', '/api/admin/customers/$id', token, body: body);
+
+  Future<Map<String, dynamic>> getCustomerStatement(String token, int id, {String? from, String? to}) =>
+      _accounting('GET', '/api/admin/customers/$id/statement', token,
+          query: {if (from != null) 'from': from, if (to != null) 'to': to});
+
+  Future<Map<String, dynamic>> createCustomerPayment(String token, Map<String, dynamic> body) =>
+      _accounting('POST', '/api/admin/customer-payments', token, body: body);
+
+  Future<void> voidCustomerPayment(String token, int id, String? reason) =>
+      _accounting('POST', '/api/admin/customer-payments/$id/void', token,
+          body: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<void> createCustomerAdjustment(String token, Map<String, dynamic> body) =>
+      _accounting('POST', '/api/admin/customer-adjustments', token, body: body);
+
+  Future<Map<String, dynamic>> getReceivables(String token) =>
+      _accounting('GET', '/api/admin/receivables', token);
+
+  // Support contact (the signed-in company)
+
+  Future<Map<String, dynamic>> getSupportContact(String token) async {
+    final resp = await _http.get(_uri('/api/admin/support-contact'), headers: _headers(token: token));
+    if (resp.statusCode == 200) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// An empty value clears that field.
+  Future<Map<String, dynamic>> saveSupportContact(String token, Map<String, String> contact) async {
+    final resp = await _http.put(_uri('/api/admin/support-contact'),
+        headers: _headers(token: token), body: jsonEncode(contact));
+    if (resp.statusCode == 200) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    }
+    if (resp.statusCode == 400) {
+      final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      if (body['error'] == 'FIELD_INVALID') {
+        throw FieldInvalidException('${body['field']}', '${body['message']}');
+      }
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
 
   Future<Map<String, dynamic>> getProductsSales(
     String token, {

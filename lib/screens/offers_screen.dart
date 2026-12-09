@@ -1,6 +1,6 @@
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 
 import '../models/store.dart';
@@ -132,7 +132,7 @@ class _OffersScreenState extends State<OffersScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(context.l.deleteOffer),
-        content: Text(context.l.deleteOfferNameQ('${offer['name']}')),
+        content: Text(context.l.deleteOfferNameQ(nameInUi(offer['name'], offer['nameAr']))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l.cancel)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l.delete)),
@@ -290,7 +290,7 @@ class _OffersScreenState extends State<OffersScreen> {
     final enabled = o['enabled'] == true;
     return DataRow(cells: [
       DataCell(Text('#${o['id']}')),
-      DataCell(SizedBox(width: 220, child: Text(o['name']?.toString() ?? '', overflow: TextOverflow.ellipsis))),
+      DataCell(SizedBox(width: 220, child: Text(isolate(nameInUi(o['name'], o['nameAr'])), overflow: TextOverflow.ellipsis))),
       DataCell(Text(o['type'] == 'PRODUCT' ? context.l.product : context.l.global)),
       DataCell(Text(_discountLabel(o))),
       DataCell(Text(o['startDate']?.toString() ?? '—')),
@@ -390,7 +390,7 @@ class _OfferDetailDialogState extends State<_OfferDetailDialog> {
     final o = _offer;
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: Text(o?['name']?.toString() ?? context.l.offerTitle),
+      title: Text(o == null ? context.l.offerTitle : nameInUi(o['name'], o['nameAr'], fallback: context.l.offerTitle)),
       content: SizedBox(
         width: 520,
         child: o == null
@@ -465,6 +465,7 @@ class _OfferFormDialog extends StatefulWidget {
 
 class _OfferFormDialogState extends State<_OfferFormDialog> {
   final _nameCtrl = TextEditingController();
+  final _nameArCtrl = TextEditingController();
   final _valueCtrl = TextEditingController();
   String _type = 'GLOBAL';
   String _mode = 'AMOUNT';
@@ -492,6 +493,7 @@ class _OfferFormDialogState extends State<_OfferFormDialog> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _nameArCtrl.dispose();
     _valueCtrl.dispose();
     super.dispose();
   }
@@ -504,6 +506,7 @@ class _OfferFormDialogState extends State<_OfferFormDialog> {
       if (_isEdit) {
         final o = await ApiClient().getOffer(widget.offerId!, token);
         _nameCtrl.text = o['name']?.toString() ?? '';
+        _nameArCtrl.text = o['nameAr']?.toString() ?? '';
         _type = o['type']?.toString() ?? 'GLOBAL';
         _mode = o['discountMode']?.toString() ?? 'AMOUNT';
         _valueCtrl.text = (o['discountValue'] as num?)?.toString() ?? '';
@@ -541,6 +544,7 @@ class _OfferFormDialogState extends State<_OfferFormDialog> {
     if (token == null) return;
     final body = <String, dynamic>{
       'name': _nameCtrl.text.trim(),
+      'nameAr': _nameArCtrl.text.trim(),
       if (!_isEdit) 'type': _type,
       'discountMode': _mode,
       'discountValue': num.tryParse(_valueCtrl.text.trim()),
@@ -601,6 +605,15 @@ class _OfferFormDialogState extends State<_OfferFormDialog> {
             controller: _nameCtrl,
             decoration: InputDecoration(labelText: context.l.name),
           ),
+          TextField(
+            controller: _nameArCtrl,
+            maxLength: 120,
+            textDirection: TextDirection.rtl,
+            decoration: InputDecoration(labelText: context.l.nameArOptional, counterText: ''),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        _row([
           // The type is fixed once the offer exists.
           DropdownButtonFormField<String>(
             initialValue: _type,
@@ -611,6 +624,7 @@ class _OfferFormDialogState extends State<_OfferFormDialog> {
             ],
             onChanged: _isEdit ? null : (v) => setState(() => _type = v ?? 'GLOBAL'),
           ),
+          const SizedBox.shrink(),
         ]),
         const SizedBox(height: 16),
         _row([

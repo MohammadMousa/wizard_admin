@@ -11,6 +11,7 @@ import '../models/store.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
+import '../utils/localized_name.dart';
 import '../utils/resource_scope.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
@@ -47,9 +48,14 @@ class _LandingEditorScreenState extends State<LandingEditorScreen> {
 
   static const _pagesDir = 'pages';
 
+  /// The customer app's page has one file per language; the others have one.
+  late String? _lang = widget.pageKey == 'CLIENT_LANDING' ? uiLanguage : null;
+  bool _dirty = false;
+
   String get _storeSlug    => apiScopeFor(widget.orgSlug, widget.store?.name);
   String get _resourceBase => resourceBaseFor(widget.orgSlug, widget.store?.name);
-  String get _filename     => '${widget.pageKey}.html';
+  String get _filename     =>
+      _lang == null ? '${widget.pageKey}.html' : '${widget.pageKey}_$_lang.html';
 
   @override
   void initState() {
@@ -63,15 +69,18 @@ class _LandingEditorScreenState extends State<LandingEditorScreen> {
       // Cache-bust: without this, the browser can serve a stale cached copy
       // of this exact URL, so re-opening this screen shows an old version
       // even though the server file was already updated by the last save.
-      final uri = Uri.parse(
-          '${AppConfig.apiBaseUrl}/resource/$_resourceBase/$_pagesDir/$_filename'
-          '?t=${DateTime.now().millisecondsSinceEpoch}');
-      final resp = await http.get(uri);
+      Future<http.Response> read(String file) => http.get(Uri.parse(
+          '${AppConfig.apiBaseUrl}/resource/$_resourceBase/$_pagesDir/$file'
+          '?t=${DateTime.now().millisecondsSinceEpoch}'));
+      var resp = await read(_filename);
+      final own = resp.statusCode == 200;
+      // No file for this language yet: start from the single-language page.
+      if (!own && _lang != null) resp = await read('${widget.pageKey}.html');
       if (resp.statusCode == 200) {
         final htmlBody = utf8.decode(resp.bodyBytes);
         if (htmlBody.contains('data-rid=')) {
           _parseExistingHtml(htmlBody);
-          _existingLoaded = true;
+          _existingLoaded = own;
         }
       }
       // 404 or non-editor HTML = start blank
@@ -80,6 +89,40 @@ class _LandingEditorScreenState extends State<LandingEditorScreen> {
     }
     if (mounted) setState(() => _initializing = false);
   }
+
+  Future<void> _switchLanguage(String lang) async {
+    if (lang == _lang) return;
+    if (_dirty) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(context.l.discardChangesQ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l.discard)),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+    setState(() {
+      _lang = lang;
+      _slides.clear();
+      _slideSec = 5;
+      _fullscreen = true;
+      _existingLoaded = false;
+      _dirty = false;
+      _savedMessage = null;
+      _initializing = true;
+    });
+    await _loadExisting();
+  }
+
+  void _change(VoidCallback edit) => setState(() {
+        edit();
+        _dirty = true;
+        _savedMessage = null;
+      });
 
   void _parseExistingHtml(String html) {
     final secM = RegExp(r'data-slide-sec="(\d+)"').firstMatch(html);
@@ -108,7 +151,7 @@ class _LandingEditorScreenState extends State<LandingEditorScreen> {
         orgSlug: widget.orgSlug, branchName: widget.store?.name, token: token,
         entityType: 'landing');
     if (picked == null || !mounted) return;
-    setState(() => _slides.add(_Slide(
+    _change(() => _slides.add(_Slide(
       resourceId: picked.resourceId,
       publicUrl: picked.publicUrl,
     )));
@@ -134,7 +177,7 @@ class _LandingEditorScreenState extends State<LandingEditorScreen> {
     }).join('\n');
 
     return '''<!DOCTYPE html>
-<html lang="ar">
+<html lang="${_lang ?? 'ar'}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
@@ -227,6 +270,7 @@ $slideHtml
       if (!mounted) return;
       setState(() {
         _existingLoaded = true;
+        _dirty = false;
         _savedMessage   = 'Saved — reload the kiosk to see changes.';
       });
     } catch (e) {
@@ -308,6 +352,19 @@ $slideHtml
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
+                                  if (_lang != null) ...[
+                                    Center(
+                                      child: SegmentedButton<String>(
+                                        segments: [
+                                          ButtonSegment(value: 'ar', label: Text(context.l.langArabic)),
+                                          ButtonSegment(value: 'en', label: Text(context.l.langEnglish)),
+                                        ],
+                                        selected: {_lang!},
+                                        onSelectionChanged: _saving ? null : (s) => _switchLanguage(s.first),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                  ],
                                   _SectionLabel('Display Mode'),
                                   const SizedBox(height: 8),
                                   Row(
@@ -318,7 +375,7 @@ $slideHtml
                                           title: context.l.fullscreen,
                                           subtitle: 'Covers entire screen, no app bar or navigation',
                                           selected: _fullscreen,
-                                          onTap: () => setState(() => _fullscreen = true),
+                                          onTap: () => _change(() => _fullscreen = true),
                                         ),
                                       ),
                                       const SizedBox(width: 10),
@@ -328,7 +385,7 @@ $slideHtml
                                           title: context.l.embedded,
                                           subtitle: 'Inside app frame with header and navigation',
                                           selected: !_fullscreen,
-                                          onTap: () => setState(() => _fullscreen = false),
+                                          onTap: () => _change(() => _fullscreen = false),
                                         ),
                                       ),
                                     ],
@@ -372,7 +429,7 @@ $slideHtml
                                       physics: const NeverScrollableScrollPhysics(),
                                       itemCount: _slides.length,
                                       onReorderItem: (oldIdx, newIdx) {
-                                        setState(() {
+                                        _change(() {
                                           final s = _slides.removeAt(oldIdx);
                                           _slides.insert(newIdx, s);
                                         });
@@ -381,7 +438,7 @@ $slideHtml
                                         key: ValueKey(_slides[i]),
                                         index: i,
                                         slide: _slides[i],
-                                        onDelete: () => setState(() => _slides.removeAt(i)),
+                                        onDelete: () => _change(() => _slides.removeAt(i)),
                                       ),
                                     ),
 
@@ -390,7 +447,7 @@ $slideHtml
                                   const SizedBox(height: 12),
                                   _SettingsCard(
                                     slideSec: _slideSec,
-                                    onSlideSecChanged: (v) => setState(() => _slideSec = v),
+                                    onSlideSecChanged: (v) => _change(() => _slideSec = v),
                                   ),
 
 

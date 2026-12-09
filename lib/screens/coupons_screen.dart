@@ -1,5 +1,7 @@
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
+import '../utils/localized_name.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -368,8 +370,8 @@ class _CouponsScreenState extends State<CouponsScreen> {
       DataCell(ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 220),
           child: Tooltip(
-              message: c['name']?.toString() ?? '',
-              child: Text(c['name']?.toString() ?? '—', overflow: TextOverflow.ellipsis)))),
+              message: nameInUi(c['name'], c['nameAr']),
+              child: Text(isolate(nameInUi(c['name'], c['nameAr'], fallback: '—')), overflow: TextOverflow.ellipsis)))),
       DataCell(Text(c['type'] == 'PRODUCT' ? context.l.couponProducts : context.l.couponWholeOrder)),
       DataCell(Text(discount)),
       DataCell(Text(c['storeScope'] == 'SOME' ? context.l.stSelected : context.l.all)),

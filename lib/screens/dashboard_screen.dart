@@ -51,6 +51,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? _deviceStatus;
   Map<String, dynamic>? _terminalSales;
   List<Map<String, dynamic>>? _latePurchaseOrders;
+  Map<String, dynamic>? _stockAlerts;
   bool _checkFailed = false;
 
   bool _loading = true;
@@ -135,6 +136,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       quiet(canDevices && auth.canViewReports,
           () => api.getTerminalSales(token, storeId: _storeId)),
       quiet(auth.hasPermission('VIEW_PURCHASING'), () => _lateOrders(api, token), isCheck: true),
+      // Newer servers only; without it the stock alerts are left out.
+      quiet(auth.canViewInventoryReports || auth.hasPermission('VIEW_INVENTORY'), () => api.getInventoryAlerts(token)),
     ]);
     if (!mounted || generation != _generation) return;
     setState(() {
@@ -142,6 +145,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _deviceStatus = results[1] as Map<String, dynamic>?;
       _terminalSales = results[2] as Map<String, dynamic>?;
       _latePurchaseOrders = results[3] as List<Map<String, dynamic>>?;
+      _stockAlerts = results[4] as Map<String, dynamic>?;
       _checkFailed = failed;
     });
   }
@@ -230,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final currency = _currency;
     final language = languageOf(context);
     final fleet = fleetRows(_deviceStatus, _terminalSales, _storeId, _storesById, language);
-    final attention = attentionItems(context, fleet, _latePurchaseOrders);
+    final attention = attentionItems(context, fleet, _latePurchaseOrders, _stockAlerts);
     final top = _topProducts;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,7 +272,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         // "All clear" takes one line and leaves the width to the chart. It is
         // only said when at least one check ran and none failed.
         if (attention.isEmpty && !_checkFailed) ...[
-          if (_deviceStatus != null || _latePurchaseOrders != null) ...[
+          if (_deviceStatus != null || _latePurchaseOrders != null || _stockAlerts != null) ...[
             NoticeStrip(context.l.homeAllClear),
             const SizedBox(height: 16),
           ],

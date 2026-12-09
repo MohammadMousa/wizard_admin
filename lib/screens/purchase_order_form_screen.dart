@@ -13,6 +13,7 @@ import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/framed_card.dart';
+import '../widgets/line_unit_picker.dart';
 import '../widgets/product_search_field.dart';
 import '../widgets/wizard_filter_controls.dart';
 
@@ -30,6 +31,9 @@ class _PoLine {
   final String name;
   final TextEditingController qty;
   final TextEditingController cost;
+  // Larger units this product can be bought in, and the one chosen (null = base).
+  List<Map<String, dynamic>> units = const [];
+  int? unitId;
   _PoLine(this.productId, this.name, {String qty = '', String cost = ''})
       : qty = TextEditingController(text: qty),
         cost = TextEditingController(text: cost);
@@ -151,9 +155,13 @@ class _PurchaseOrderFormScreenState extends State<PurchaseOrderFormScreen> {
       showErrorDialog(context, context.l.tooManyLines);
       return;
     }
+    final line = _PoLine(id, parseLocalizedName(p['name']));
     setState(() {
-      _lines.add(_PoLine(id, parseLocalizedName(p['name'])));
+      _lines.add(line);
       _pickerKey++;
+    });
+    activeUnitsOf(context, id).then((units) {
+      if (mounted && units.isNotEmpty) setState(() => line.units = units);
     });
   }
 
@@ -210,7 +218,12 @@ class _PurchaseOrderFormScreenState extends State<PurchaseOrderFormScreen> {
       if (_note.text.trim().isNotEmpty || _isEdit) 'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
       'lines': [
         for (final x in _lines)
-          {'productId': x.productId, 'quantity': num.parse(x.qty.text.trim()), 'unitCost': num.parse(x.cost.text.trim())},
+          {
+            'productId': x.productId,
+            'quantity': num.parse(x.qty.text.trim()),
+            'unitCost': num.parse(x.cost.text.trim()),
+            if (x.unitId != null) 'unitId': x.unitId,
+          },
       ],
     };
     setState(() => _saving = true);
@@ -363,6 +376,14 @@ class _PurchaseOrderFormScreenState extends State<PurchaseOrderFormScreen> {
                                   child: Row(children: [
                                     Expanded(child: Text(_lines[i].name, overflow: TextOverflow.ellipsis)),
                                     const SizedBox(width: 12),
+                                    if (_lines[i].units.isNotEmpty) ...[
+                                      LineUnitDropdown(
+                                        units: _lines[i].units,
+                                        value: _lines[i].unitId,
+                                        onChanged: (v) => setState(() => _lines[i].unitId = v),
+                                      ),
+                                      const SizedBox(width: 8),
+                                    ],
                                     SizedBox(
                                       width: 110,
                                       child: TextField(

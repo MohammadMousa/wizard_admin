@@ -12,6 +12,7 @@ import '../models/store.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
+import '../utils/localized_name.dart';
 import '../utils/resource_scope.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
@@ -102,7 +103,7 @@ class _LandingPagesScreenState extends State<LandingPagesScreen> {
     final scopeStoreId = _selectedStore?.id;
     final results = await Future.wait(
       _pageKeys.map((key) => ApiClient()
-          .getLandingPage(key, token, storeId: scopeStoreId)
+          .getLandingPage(key, token, storeId: scopeStoreId, lang: uiLanguage)
           .then<MapEntry<String, Map<String, dynamic>?>>((r) => MapEntry(key, r))
           .catchError((_) => MapEntry(key, null))),
     );
@@ -113,10 +114,14 @@ class _LandingPagesScreenState extends State<LandingPagesScreen> {
     });
   }
 
+  /// The file the server serves for [key]: it may be a per-language one.
+  String _pagePath(String key) =>
+      _pageStatus[key]?['resource_url'] as String? ?? '/resource/$_resourceBase/pages/$key.html';
+
   void _previewPage(String key) {
     // Cache-bust: this URL never changes after Save, so the browser would
     // otherwise keep serving the page (and its images) from cache forever.
-    final url = '${AppConfig.apiBaseUrl}/resource/$_resourceBase/pages/$key.html'
+    final url = '${AppConfig.apiBaseUrl}${_pagePath(key)}'
         '?t=${DateTime.now().millisecondsSinceEpoch}';
     html.window.open(url, '_blank', 'width=450,height=800,resizable=yes');
   }
@@ -155,14 +160,16 @@ class _LandingPagesScreenState extends State<LandingPagesScreen> {
     final token = context.read<AuthState>().token;
     if (token == null) return;
     try {
-      final url = '${AppConfig.apiBaseUrl}/resource/$_resourceBase/pages/$key.html';
+      final url = '${AppConfig.apiBaseUrl}${_pagePath(key)}';
       final resp = await http.get(Uri.parse(url));
       if (!mounted) return;
       if (resp.statusCode != 200) {
         showErrorDialog(context, 'No content to duplicate');
         return;
       }
-      final copyKey = '${key}_COPY';
+      // A copy keeps the language of the file it was made from.
+      final lang = _pageStatus[key]?['lang'] as String?;
+      final copyKey = lang == null ? '${key}_COPY' : '${key}_COPY_$lang';
       final copyFilename = '$copyKey.html';
       final apiScope = apiScopeFor(org, _selectedStore?.name);
       // Heal any embedded /resource/... references saved under a stale

@@ -113,7 +113,8 @@ class AttentionItem {
 
 /// What needs doing: offline terminals and late purchase orders.
 List<AttentionItem> attentionItems(
-    BuildContext context, List<FleetRow>? fleet, List<Map<String, dynamic>>? lateOrders) {
+    BuildContext context, List<FleetRow>? fleet, List<Map<String, dynamic>>? lateOrders,
+    [Map<String, dynamic>? stockAlerts]) {
   final colors = WizardColors.of(context);
   final l = context.l;
   final language = languageOf(context);
@@ -131,6 +132,19 @@ List<AttentionItem> attentionItems(
             ].join(' · '),
             l.open,
             Routes.deviceStatus),
+    if (((stockAlerts?['expired'] as num?) ?? 0) > 0)
+      AttentionItem(colors.bad, l.homeExpiredBatches((stockAlerts!['expired'] as num).toInt()), l.homeExpiredBatchesHint,
+          l.open, Routes.inventoryBatches),
+    if (((stockAlerts?['expiringSoon'] as num?) ?? 0) > 0)
+      AttentionItem(
+          Brand.saffron,
+          l.homeExpiringBatches((stockAlerts!['expiringSoon'] as num).toInt()),
+          l.homeExpiringBatchesHint((stockAlerts['days'] as num?)?.toInt() ?? 30),
+          l.open,
+          Routes.inventoryBatches),
+    if (((stockAlerts?['lowStock'] as num?) ?? 0) > 0)
+      AttentionItem(Brand.saffron, l.homeLowStock((stockAlerts!['lowStock'] as num).toInt()), l.homeLowStockHint,
+          l.open, Routes.lowStock),
     if (lateOrders != null && lateOrders.isNotEmpty)
       AttentionItem(
           Brand.saffron,

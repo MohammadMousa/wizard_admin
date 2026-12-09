@@ -126,6 +126,7 @@ String paymentProviderLabel(Object? raw, AppLocalizations l) {
       'cash' => l.payProvCash,
       'card' || 'terminal' => l.payProvCard,
       'simulated' => l.payProvOnline,
+      'credit' => l.payProvOnAccount,
       'stripe' => 'Stripe',
       'myfatoorah' => 'MyFatoorah',
       _ => k

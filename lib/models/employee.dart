@@ -1,8 +1,11 @@
+import '../utils/localized_name.dart';
+
 class Employee {
   final int id;
   final String username;
   final String? firstName;
   final String? lastName;
+  final String? nameAr;
   final String? gender;
   final String? birthDate;
   final String? email;
@@ -26,6 +29,7 @@ class Employee {
     required this.username,
     this.firstName,
     this.lastName,
+    this.nameAr,
     this.gender,
     this.birthDate,
     this.email,
@@ -48,6 +52,7 @@ class Employee {
         username: j['username'] as String,
         firstName: j['firstName'] as String?,
         lastName: j['lastName'] as String?,
+        nameAr: j['nameAr'] as String?,
         gender: j['gender'] as String?,
         birthDate: j['birthDate'] as String?,
         email: j['email'] as String?,
@@ -70,7 +75,10 @@ class Employee {
             : DateTime.tryParse(j['lockedUntil'] as String),
       );
 
+  /// Full name in the interface language: Arabic shows [nameAr] when set.
   String get displayName {
+    final ar = nameAr?.trim() ?? '';
+    if (uiLanguage == 'ar' && ar.isNotEmpty) return ar;
     final parts = [firstName, lastName].where((s) => s != null && s.isNotEmpty).toList();
     return parts.isNotEmpty ? parts.join(' ') : username;
   }

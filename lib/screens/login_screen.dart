@@ -83,6 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
           permissions: (data['permissions'] as List?)?.cast<String>().toSet() ?? const {},
           appName: _appNameFrom((data['properties'] as Map?)?['appName']),
           companyName: data['companyName'] as String?,
+          companyNameAr: data['companyNameAr'] as String?,
         );
         nav.pushReplacementNamed(
             auth.needsOrganizationPick ? Routes.organizations : Routes.dashboard);

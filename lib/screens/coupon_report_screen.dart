@@ -2,6 +2,7 @@ import '../l10n/l10n_ext.dart';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import '../utils/localized_name.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -409,7 +410,7 @@ class _CouponReportScreenState extends State<CouponReportScreen> {
       case 'coupon':
         return [
           _Col('Coupon code', 'code', (r) => r['code']?.toString() ?? '—'),
-          _Col('Name', null, (r) => r['name']?.toString() ?? '—'),
+          _Col('Name', null, (r) => nameInUi(r['name'], r['nameAr'], fallback: '—')),
           _Col('Employee', 'employeeName', employee),
           _Col('Orders', 'orders', (r) => fmtCount(r['orders']), numeric: true),
           ...money,

@@ -13,6 +13,7 @@ import '../utils/purchasing_ui.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/error_dialog.dart';
+import '../widgets/line_unit_picker.dart';
 import '../widgets/framed_card.dart';
 import '../widgets/product_search_field.dart';
 import '../widgets/wizard_filter_controls.dart';
@@ -33,6 +34,10 @@ class _SrLine {
   final double? received; // only for lines that come from a receipt
   final TextEditingController qty = TextEditingController();
   final TextEditingController cost;
+  // Larger units a hand-added product can be returned in; null = base. Lines
+  // that come from a receipt are in base units.
+  List<Map<String, dynamic>> units = const [];
+  int? unitId;
   _SrLine(this.productId, this.name, {this.received, String cost = ''})
       : cost = TextEditingController(text: cost);
   void dispose() {
@@ -190,9 +195,13 @@ class _SupplierReturnFormScreenState extends State<SupplierReturnFormScreen> {
       showErrorDialog(context, context.l.tooManyLines);
       return;
     }
+    final line = _SrLine(id, parseLocalizedName(p['name']));
     setState(() {
-      _lines.add(_SrLine(id, parseLocalizedName(p['name'])));
+      _lines.add(line);
       _pickerKey++;
+    });
+    activeUnitsOf(context, id).then((units) {
+      if (mounted && units.isNotEmpty) setState(() => line.units = units);
     });
   }
 
@@ -242,6 +251,7 @@ class _SupplierReturnFormScreenState extends State<SupplierReturnFormScreen> {
             'productId': x.productId,
             'quantity': num.parse(x.qty.text.trim()),
             if (x.cost.text.trim().isNotEmpty) 'unitCost': num.parse(x.cost.text.trim()),
+            if (x.unitId != null) 'unitId': x.unitId,
           },
       ],
     };
@@ -284,6 +294,14 @@ class _SupplierReturnFormScreenState extends State<SupplierReturnFormScreen> {
             ),
           ),
           const SizedBox(width: 12),
+          if (x.units.isNotEmpty) ...[
+            LineUnitDropdown(
+              units: x.units,
+              value: x.unitId,
+              onChanged: (v) => setState(() => x.unitId = v),
+            ),
+            const SizedBox(width: 8),
+          ],
           SizedBox(
             width: 120,
             child: TextField(

@@ -4,7 +4,7 @@ import 'dart:html' as html;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 
 import '../models/employee.dart';
@@ -51,6 +51,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
   // Basics
   final _codeCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
+  final _nameArCtrl = TextEditingController();
   String _type = 'GLOBAL';
   String _mode = 'PERCENTAGE';
   final _valueCtrl = TextEditingController();
@@ -92,7 +93,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
   @override
   void dispose() {
     for (final c in [
-      _codesCtrl, _countCtrl, _prefixCtrl, _codeCtrl, _nameCtrl, _valueCtrl, _maxDiscountCtrl,
+      _codesCtrl, _countCtrl, _prefixCtrl, _codeCtrl, _nameCtrl, _nameArCtrl, _valueCtrl, _maxDiscountCtrl,
       _maxInvoicesCtrl, _maxInvoicesPerUserCtrl, _maxAmountCtrl, _maxAmountPerUserCtrl, _minOrderCtrl,
     ]) {
       c.dispose();
@@ -122,6 +123,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
         final c = await api.getCoupon(widget.couponId!, token);
         _codeCtrl.text = c['code']?.toString() ?? '';
         _nameCtrl.text = c['name']?.toString() ?? '';
+        _nameArCtrl.text = c['nameAr']?.toString() ?? '';
         _type = c['type']?.toString() ?? 'GLOBAL';
         _mode = c['discountMode']?.toString() ?? 'PERCENTAGE';
         _valueCtrl.text = _numText(c['discountValue']);
@@ -204,6 +206,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
 
   Map<String, dynamic> _config() => {
         'name': _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
+        'nameAr': _nameArCtrl.text.trim(),
         'type': _type,
         'discountMode': _mode,
         'discountValue': _num(_valueCtrl),
@@ -495,6 +498,13 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
           helper: _batch
               ? 'Optional label shown on reports; every coupon in the batch gets it.'
               : 'Optional label shown on reports and receipts.'),
+      _gap,
+      TextField(
+        controller: _nameArCtrl,
+        maxLength: 120,
+        textDirection: TextDirection.rtl,
+        decoration: InputDecoration(labelText: context.l.nameArOptional, counterText: ''),
+      ),
     ]);
   }
 

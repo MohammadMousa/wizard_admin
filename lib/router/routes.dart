@@ -40,6 +40,17 @@ class Routes {
   // Marketing
   static const advertisements  = '/advertisements';
   static const landingPages    = '/landing-pages';
+  static const customerApp     = '/customer-app';
+  static const inventoryBatches = '/inventory/batches';
+  static const lowStock        = '/inventory/low-stock';
+  static const customers       = '/customers';
+  static const customerStatement = '/customers/statement';
+  static const receivables     = '/customers/receivables';
+  static const ledger          = '/accounting/ledger';
+  static const profitLoss      = '/accounting/profit-loss';
+  static const profitItems     = '/accounting/profit-items';
+  static const treasuryAccounts = '/accounting/treasury-accounts';
+  static const accountingCategories = '/accounting/categories';
   static const offers          = '/offers';
   static const coupons         = '/coupons';
   static const couponEdit      = '/coupons/edit';

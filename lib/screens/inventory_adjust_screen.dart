@@ -1,3 +1,4 @@
+import '../widgets/line_batch_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -27,7 +28,11 @@ class _Line {
   final int productId;
   final String name;
   final TextEditingController qty = TextEditingController();
+  // Only for stock coming in (a positive quantity).
+  final TextEditingController batch = TextEditingController();
+  final TextEditingController expiry = TextEditingController();
   _Line(this.productId, this.name);
+  bool get incoming => (double.tryParse(qty.text.trim()) ?? 0) > 0;
 }
 
 class _InventoryAdjustScreenState extends State<InventoryAdjustScreen> {
@@ -53,6 +58,8 @@ class _InventoryAdjustScreenState extends State<InventoryAdjustScreen> {
     _note.dispose();
     for (final l in _lines) {
       l.qty.dispose();
+      l.batch.dispose();
+      l.expiry.dispose();
     }
     super.dispose();
   }
@@ -133,7 +140,13 @@ class _InventoryAdjustScreenState extends State<InventoryAdjustScreen> {
         'type': _type,
         if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
         'lines': [
-          for (final x in _lines) {'productId': x.productId, 'quantity': num.parse(x.qty.text.trim())},
+          for (final x in _lines)
+            {
+              'productId': x.productId,
+              'quantity': num.parse(x.qty.text.trim()),
+              if (x.incoming && x.batch.text.trim().isNotEmpty) 'batchNo': x.batch.text.trim(),
+              if (x.incoming && x.expiry.text.trim().isNotEmpty) 'expiryDate': x.expiry.text.trim(),
+            },
         ],
       });
       if (!mounted) return;
@@ -260,17 +273,23 @@ class _InventoryAdjustScreenState extends State<InventoryAdjustScreen> {
                                     textDirection: TextDirection.ltr,
                                     keyboardType: const TextInputType.numberWithOptions(
                                         decimal: true, signed: true),
+                                    onChanged: (_) => setState(() {}),
                                     decoration: InputDecoration(
                                       labelText: l.quantity,
                                       isDense: true,
                                     ),
                                   ),
                                 ),
+                                if (_lines[i].incoming)
+                                  LineBatchFields(batch: _lines[i].batch, expiry: _lines[i].expiry),
                                 IconButton(
                                   tooltip: l.remove,
                                   icon: const Icon(Icons.close, size: 18),
                                   onPressed: () => setState(() {
-                                    _lines.removeAt(i).qty.dispose();
+                                    final gone = _lines.removeAt(i);
+                                    gone.qty.dispose();
+                                    gone.batch.dispose();
+                                    gone.expiry.dispose();
                                   }),
                                 ),
                               ],

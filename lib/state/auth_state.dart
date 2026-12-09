@@ -4,6 +4,7 @@ import '../models/organization.dart';
 import '../models/subscription.dart';
 import '../services/api_client.dart';
 import '../utils/branch_names.dart';
+import '../utils/localized_name.dart';
 
 class AuthState extends ChangeNotifier {
   String? _token;
@@ -96,15 +97,28 @@ class AuthState extends ChangeNotifier {
 
   // The account's own company (none for a super admin).
   String? _companyName;
-  String? get companyName => _companyName;
+  String? _companyNameAr;
 
-  Future<void> _keepCompanyName(String? name) async {
+  /// The company's name in the interface language: Arabic shows the Arabic
+  /// name from Receipt Info when the server sent one.
+  String? get companyName {
+    if (_companyName == null && _companyNameAr == null) return null;
+    return nameInUi(_companyName, _companyNameAr);
+  }
+
+  Future<void> _keepCompanyName(String? name, String? nameAr) async {
     _companyName = (name == null || name.isEmpty) ? null : name;
+    _companyNameAr = (nameAr == null || nameAr.trim().isEmpty) ? null : nameAr.trim();
     final prefs = await SharedPreferences.getInstance();
     if (_companyName == null) {
       await prefs.remove('admin_company_name');
     } else {
       await prefs.setString('admin_company_name', _companyName!);
+    }
+    if (_companyNameAr == null) {
+      await prefs.remove('admin_company_name_ar');
+    } else {
+      await prefs.setString('admin_company_name_ar', _companyNameAr!);
     }
   }
 
@@ -115,7 +129,10 @@ class AuthState extends ChangeNotifier {
     try {
       final info = await ApiClient().getOrganizationInfo(token);
       final name = info['name']?.toString();
-      if (name != null && name.isNotEmpty) await _keepCompanyName(name);
+      // Keeps the Arabic name from login unless this answer carries one.
+      if (name != null && name.isNotEmpty) {
+        await _keepCompanyName(name, info['nameAr']?.toString() ?? _companyNameAr);
+      }
     } catch (_) {}
   }
 
@@ -230,6 +247,7 @@ class AuthState extends ChangeNotifier {
     _appName = prefs.getString('admin_app_name') ?? _appName;
     _roleName = prefs.getString('admin_role');
     _companyName = prefs.getString('admin_company_name');
+    _companyNameAr = prefs.getString('admin_company_name_ar');
     _permissions = (prefs.getStringList('admin_permissions') ?? const []).toSet();
     await _loadApiLevel();
     // The saved role and permissions are only a copy from the last login or
@@ -275,8 +293,9 @@ class AuthState extends ChangeNotifier {
     Set<String> permissions = const {},
     String? appName,
     String? companyName,
+    String? companyNameAr,
   }) async {
-    await _keepCompanyName(companyName);
+    await _keepCompanyName(companyName, companyNameAr);
     if (appName != null && appName.isNotEmpty) {
       _appName = appName;
       (await SharedPreferences.getInstance()).setString('admin_app_name', appName);
@@ -353,6 +372,7 @@ class AuthState extends ChangeNotifier {
     _avatarLoaded = false;
     _vatEnabled = true;
     _companyName = null;
+    _companyNameAr = null;
     _subscriptionNotice = null;
     _subscriptionEnforced = false;
     _clearActing();

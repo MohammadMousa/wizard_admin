@@ -1,7 +1,7 @@
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 
 import '../models/device.dart';
@@ -29,6 +29,7 @@ class _DeviceEditScreenState extends State<DeviceEditScreen> {
   final _username = TextEditingController();
   final _pinCode = TextEditingController();
   final _name = TextEditingController();
+  final _nameAr = TextEditingController();
   final _deviceNo = TextEditingController();
 
   String _deviceType = 'KIOSK';
@@ -49,6 +50,7 @@ class _DeviceEditScreenState extends State<DeviceEditScreen> {
     if (d != null) {
       _username.text = d.username;
       _name.text = d.name ?? '';
+      _nameAr.text = d.nameAr ?? '';
       _deviceType = d.deviceType;
       _enabled = d.enabled;
       _selectedStoreId = d.storeId;
@@ -62,6 +64,7 @@ class _DeviceEditScreenState extends State<DeviceEditScreen> {
     _username.dispose();
     _pinCode.dispose();
     _name.dispose();
+    _nameAr.dispose();
     _deviceNo.dispose();
     super.dispose();
   }
@@ -127,6 +130,7 @@ class _DeviceEditScreenState extends State<DeviceEditScreen> {
           'pinCode': _pinCode.text.trim(),
           'storeId': _selectedStoreId,
           'name': _name.text.trim().isNotEmpty ? _name.text.trim() : username,
+          if (_nameAr.text.trim().isNotEmpty) 'nameAr': _nameAr.text.trim(),
           'deviceType': _deviceType,
           'enabled': _enabled,
           if (deviceNo != null) 'deviceNo': deviceNo,
@@ -142,6 +146,7 @@ class _DeviceEditScreenState extends State<DeviceEditScreen> {
         await api.patchDevice(widget.device!.id, {
           'enabled': _enabled,
           'name': _name.text.trim().isNotEmpty ? _name.text.trim() : null,
+          'nameAr': _nameAr.text.trim(),
           'deviceType': _deviceType,
           if (_selectedStoreId != null) 'storeId': _selectedStoreId,
           if (deviceNo != null) 'deviceNo': deviceNo,
@@ -467,6 +472,17 @@ class _DeviceEditScreenState extends State<DeviceEditScreen> {
                             decoration: InputDecoration(
                               labelText: context.l.displayName,
                               prefixIcon: Icon(Icons.label_outline),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _nameAr,
+                            maxLength: 255,
+                            textDirection: TextDirection.rtl,
+                            decoration: InputDecoration(
+                              labelText: context.l.nameArOptional,
+                              prefixIcon: const Icon(Icons.translate),
+                              counterText: '',
                             ),
                           ),
 

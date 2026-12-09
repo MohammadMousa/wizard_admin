@@ -13,6 +13,8 @@ import '../utils/purchasing_ui.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/error_dialog.dart';
+import '../widgets/line_batch_fields.dart';
+import '../widgets/line_unit_picker.dart';
 import '../widgets/framed_card.dart';
 import '../widgets/product_search_field.dart';
 import '../widgets/wizard_filter_controls.dart';
@@ -33,12 +35,20 @@ class _GrLine {
   final double? remaining; // only for lines that come from an order
   final TextEditingController qty;
   final TextEditingController cost;
+  // Larger units a hand-added product can be bought in; null = base. Lines that
+  // come from an order are already in base units.
+  List<Map<String, dynamic>> units = const [];
+  int? unitId;
+  final TextEditingController batch = TextEditingController();
+  final TextEditingController expiry = TextEditingController();
   _GrLine(this.productId, this.name, {this.remaining, String qty = '', String cost = ''})
       : qty = TextEditingController(text: qty),
         cost = TextEditingController(text: cost);
   void dispose() {
     qty.dispose();
     cost.dispose();
+    batch.dispose();
+    expiry.dispose();
   }
 }
 
@@ -197,9 +207,13 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
       showErrorDialog(context, context.l.tooManyLines);
       return;
     }
+    final line = _GrLine(id, parseLocalizedName(p['name']));
     setState(() {
-      _lines.add(_GrLine(id, parseLocalizedName(p['name'])));
+      _lines.add(line);
       _pickerKey++;
+    });
+    activeUnitsOf(context, id).then((units) {
+      if (mounted && units.isNotEmpty) setState(() => line.units = units);
     });
   }
 
@@ -251,7 +265,14 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
       'clientRef': _clientRef,
       'lines': [
         for (final x in used)
-          {'productId': x.productId, 'quantity': num.parse(x.qty.text.trim()), 'unitCost': num.parse(x.cost.text.trim())},
+          {
+            'productId': x.productId,
+            'quantity': num.parse(x.qty.text.trim()),
+            'unitCost': num.parse(x.cost.text.trim()),
+            if (x.unitId != null) 'unitId': x.unitId,
+            if (x.batch.text.trim().isNotEmpty) 'batchNo': x.batch.text.trim(),
+            if (x.expiry.text.trim().isNotEmpty) 'expiryDate': x.expiry.text.trim(),
+          },
       ],
     };
     setState(() => _saving = true);
@@ -293,6 +314,14 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
             ),
           ),
           const SizedBox(width: 12),
+          if (x.units.isNotEmpty) ...[
+            LineUnitDropdown(
+              units: x.units,
+              value: x.unitId,
+              onChanged: (v) => setState(() => x.unitId = v),
+            ),
+            const SizedBox(width: 8),
+          ],
           SizedBox(
             width: 120,
             child: TextField(
@@ -314,6 +343,7 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
               decoration: InputDecoration(labelText: l.poUnitCost, isDense: true),
             ),
           ),
+          LineBatchFields(batch: x.batch, expiry: x.expiry),
           if (!_againstOrder)
             IconButton(
               tooltip: l.remove,

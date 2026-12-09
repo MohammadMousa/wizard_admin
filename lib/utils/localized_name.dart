@@ -26,3 +26,12 @@ String parseLocalizedName(dynamic raw, {String fallback = '—'}) {
   }
   return fallback;
 }
+
+/// A record's name in the interface language, for records that keep a plain
+/// `name` plus an optional `nameAr`: Arabic shows [nameAr] when set.
+String nameInUi(Object? name, Object? nameAr, {String fallback = ''}) {
+  final ar = '${nameAr ?? ''}'.trim();
+  if (uiLanguage == 'ar' && ar.isNotEmpty) return ar;
+  final n = '${name ?? ''}'.trim();
+  return n.isNotEmpty ? n : (ar.isNotEmpty ? ar : fallback);
+}

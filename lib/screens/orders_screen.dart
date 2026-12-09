@@ -177,10 +177,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             : '${isolate(d.displayName)} · ${isolateLtr('#${d.deviceNo}')}',
       );
 
-  String _employeeName(Employee e) {
-    final full = '${e.firstName ?? ''} ${e.lastName ?? ''}'.trim();
-    return full.isEmpty ? e.username : full;
-  }
+  String _employeeName(Employee e) => e.displayName;
 
   String? get _terminalKey =>
       _terminalId != null ? 't:$_terminalId' : (_kiosk != null ? 'k:$_kiosk' : null);

@@ -1,6 +1,7 @@
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../utils/localized_name.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 
 import '../models/device.dart';
@@ -113,15 +114,15 @@ class _DevicesScreenState extends State<DevicesScreen> {
     try {
       final stores = await ApiClient().getAdminStores(token);
       if (!mounted) return;
-      final pick = await showDialog<({Store store, String name})>(
+      final pick = await showDialog<({Store store, String name, String nameAr})>(
           context: context, builder: (_) => _AddTerminalDialog(stores: stores));
       if (pick == null || !mounted) return;
-      final code = await ApiClient().createTerminalActivation(pick.store.id, pick.name, token: token);
+      final code = await ApiClient().createTerminalActivation(pick.store.id, pick.name, nameAr: pick.nameAr, token: token);
       if (!mounted) return;
       _load();
       await showActivationCodeDialog(context,
           code: code,
-          terminalName: pick.name.isEmpty ? pick.store.name : pick.name,
+          terminalName: nameInUi(pick.name, pick.nameAr, fallback: pick.store.label(uiLanguage)),
           reissue: () => ApiClient().reissueActivationCode(code.deviceId, token: token));
       if (mounted) _load();
     } on ApiException catch (err) {
@@ -315,8 +316,9 @@ class _DeviceCard extends StatelessWidget {
     final typeLabel = isPos ? l.posLabel : l.kioskLabel;
     // The sign-in name ("pos-3f9a") means nothing to an owner: without a given
     // name, a numbered terminal reads "POS 02".
-    final name = (d.name ?? '').trim().isNotEmpty
-        ? d.name!.trim()
+    final given = nameInUi(d.name, d.nameAr);
+    final name = given.isNotEmpty
+        ? given
         : d.deviceNo != null
             ? l.terminalNumbered(typeLabel, d.deviceNo.toString().padLeft(2, '0'))
             : d.username;
@@ -712,10 +714,12 @@ class _AddTerminalDialog extends StatefulWidget {
 class _AddTerminalDialogState extends State<_AddTerminalDialog> {
   late Store? _store = widget.stores.length == 1 ? widget.stores.first : null;
   final _name = TextEditingController();
+  final _nameAr = TextEditingController();
 
   @override
   void dispose() {
     _name.dispose();
+    _nameAr.dispose();
     super.dispose();
   }
 
@@ -730,7 +734,7 @@ class _AddTerminalDialogState extends State<_AddTerminalDialog> {
             initialValue: _store,
             decoration: InputDecoration(labelText: context.l.branch),
             items: [
-              for (final s in widget.stores) DropdownMenuItem(value: s, child: Text(s.name)),
+              for (final s in widget.stores) DropdownMenuItem(value: s, child: Text(s.label(uiLanguage))),
             ],
             onChanged: (v) => setState(() => _store = v),
           ),
@@ -739,6 +743,13 @@ class _AddTerminalDialogState extends State<_AddTerminalDialog> {
             controller: _name,
             decoration: InputDecoration(labelText: context.l.terminalName),
           ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _nameAr,
+            maxLength: 255,
+            textDirection: TextDirection.rtl,
+            decoration: InputDecoration(labelText: context.l.nameArOptional, counterText: ''),
+          ),
         ]),
       ),
       actions: [
@@ -746,7 +757,7 @@ class _AddTerminalDialogState extends State<_AddTerminalDialog> {
         FilledButton(
           onPressed: _store == null
               ? null
-              : () => Navigator.pop(context, (store: _store!, name: _name.text.trim())),
+              : () => Navigator.pop(context, (store: _store!, name: _name.text.trim(), nameAr: _nameAr.text.trim())),
           child: Text(context.l.next),
         ),
       ],

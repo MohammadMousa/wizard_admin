@@ -1,7 +1,10 @@
+import '../utils/localized_name.dart';
+
 class Device {
   final int id;
   final String username;
   final String? name;
+  final String? nameAr;
   final String? deviceKey;
   final String deviceType;
   final int? organizationId;
@@ -28,6 +31,7 @@ class Device {
     required this.id,
     required this.username,
     this.name,
+    this.nameAr,
     this.deviceKey,
     required this.deviceType,
     this.organizationId,
@@ -51,6 +55,7 @@ class Device {
         id: (j['id'] as num).toInt(),
         username: j['username'] as String,
         name: j['name'] as String?,
+        nameAr: j['nameAr'] as String?,
         deviceKey: j['deviceKey'] as String?,
         deviceType: j['deviceType'] as String? ?? 'KIOSK',
         organizationId: j['organizationId'] == null ? null : (j['organizationId'] as num).toInt(),
@@ -72,7 +77,8 @@ class Device {
         selfRegistered: j['selfRegistered'] == true,
       );
 
-  String get displayName => (name != null && name!.isNotEmpty) ? name! : username;
+  /// Name in the interface language: Arabic shows [nameAr] when set.
+  String get displayName => nameInUi(name, nameAr, fallback: username);
 }
 
 /// One-time terminal activation code. The server shows it once (stored hashed).

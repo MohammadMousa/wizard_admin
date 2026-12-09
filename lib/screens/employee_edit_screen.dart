@@ -1,5 +1,5 @@
 import '../l10n/l10n_ext.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -45,6 +45,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen> {
   final _pinCode = TextEditingController();
   final _firstName = TextEditingController();
   final _lastName = TextEditingController();
+  final _nameAr = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _address = TextEditingController();
@@ -75,6 +76,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen> {
       _username.text = e.username;
       _firstName.text = e.firstName ?? '';
       _lastName.text = e.lastName ?? '';
+      _nameAr.text = e.nameAr ?? '';
       _email.text = e.email ?? '';
       _phone.text = e.phone ?? '';
       _address.text = e.address ?? '';
@@ -97,6 +99,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen> {
     _pinCode.dispose();
     _firstName.dispose();
     _lastName.dispose();
+    _nameAr.dispose();
     _email.dispose();
     _phone.dispose();
     _address.dispose();
@@ -207,6 +210,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen> {
             'firstName': _firstName.text.trim(),
           if (_lastName.text.trim().isNotEmpty)
             'lastName': _lastName.text.trim(),
+          if (_nameAr.text.trim().isNotEmpty) 'nameAr': _nameAr.text.trim(),
           if (_gender != null) 'gender': _gender,
           if (_birthDate != null) 'birthDate': _dateFmt.format(_birthDate!),
           if (_email.text.trim().isNotEmpty) 'email': _email.text.trim(),
@@ -228,6 +232,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen> {
           'lastName': _lastName.text.trim().isNotEmpty
               ? _lastName.text.trim()
               : null,
+          'nameAr': _nameAr.text.trim(),
           'gender': _gender,
           if (_birthDate != null) 'birthDate': _dateFmt.format(_birthDate!),
           'email': _email.text.trim().isNotEmpty ? _email.text.trim() : null,
@@ -450,6 +455,16 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen> {
                                       ),
                                     ),
                                   ]),
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    controller: _nameAr,
+                                    maxLength: 200,
+                                    textDirection: TextDirection.rtl,
+                                    decoration: InputDecoration(
+                                      labelText: context.l.fullNameArOptional,
+                                      counterText: '',
+                                    ),
+                                  ),
                                   const SizedBox(height: 12),
                                   DropdownButtonFormField<String?>(
                                     value: _gender,

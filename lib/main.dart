@@ -28,6 +28,17 @@ import 'screens/categories_admin_screen.dart';
 import 'screens/categories_screen.dart';
 import 'screens/category_edit_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/accounting_categories_screen.dart';
+import 'screens/customer_app_screen.dart';
+import 'screens/inventory_batches_screen.dart';
+import 'screens/low_stock_screen.dart';
+import 'screens/customer_statement_screen.dart';
+import 'screens/customers_screen.dart';
+import 'screens/receivables_screen.dart';
+import 'screens/ledger_screen.dart';
+import 'screens/profit_items_screen.dart';
+import 'screens/profit_loss_screen.dart';
+import 'screens/treasury_accounts_screen.dart';
 import 'screens/landing_editor_screen.dart';
 import 'screens/landing_pages_screen.dart';
 import 'screens/login_screen.dart';
@@ -457,6 +468,42 @@ class WizardAdminApp extends StatelessWidget {
         case Routes.missingProducts:
           return MaterialPageRoute(
               builder: (_) => const MissingProductsScreen(), settings: settings);
+
+        case Routes.ledger:
+          return MaterialPageRoute(builder: (_) => const LedgerScreen(), settings: settings);
+
+        case Routes.profitLoss:
+          return MaterialPageRoute(builder: (_) => const ProfitLossScreen(), settings: settings);
+
+        case Routes.profitItems:
+          return MaterialPageRoute(builder: (_) => const ProfitItemsScreen(), settings: settings);
+
+        case Routes.treasuryAccounts:
+          return MaterialPageRoute(builder: (_) => const TreasuryAccountsScreen(), settings: settings);
+
+        case Routes.accountingCategories:
+          return MaterialPageRoute(builder: (_) => const AccountingCategoriesScreen(), settings: settings);
+
+        case Routes.customers:
+          return MaterialPageRoute(builder: (_) => const CustomersScreen(), settings: settings);
+
+        case Routes.customerStatement:
+          final customerId = settings.arguments as int;
+          return MaterialPageRoute(
+              builder: (_) => CustomerStatementScreen(customerId: customerId), settings: settings);
+
+        case Routes.receivables:
+          return MaterialPageRoute(builder: (_) => const ReceivablesScreen(), settings: settings);
+
+        case Routes.inventoryBatches:
+          return MaterialPageRoute(builder: (_) => const InventoryBatchesScreen(), settings: settings);
+
+        case Routes.lowStock:
+          return MaterialPageRoute(builder: (_) => const LowStockScreen(), settings: settings);
+
+        case Routes.customerApp:
+          return MaterialPageRoute(
+              builder: (_) => const CustomerAppScreen(), settings: settings);
 
         case Routes.landingPages:
           return MaterialPageRoute(
