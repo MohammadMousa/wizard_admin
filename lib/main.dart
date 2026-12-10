@@ -30,6 +30,9 @@ import 'screens/category_edit_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/accounting_categories_screen.dart';
 import 'screens/customer_app_screen.dart';
+import 'screens/purchase_summary_screen.dart';
+import 'screens/stock_document_form_screen.dart';
+import 'screens/stock_documents_screen.dart';
 import 'screens/inventory_batches_screen.dart';
 import 'screens/low_stock_screen.dart';
 import 'screens/customer_statement_screen.dart';
@@ -500,6 +503,15 @@ class WizardAdminApp extends StatelessWidget {
 
         case Routes.lowStock:
           return MaterialPageRoute(builder: (_) => const LowStockScreen(), settings: settings);
+
+        case Routes.stockDocuments:
+          return MaterialPageRoute(builder: (_) => const StockDocumentsScreen(), settings: settings);
+
+        case Routes.stockDocumentNew:
+          return MaterialPageRoute(builder: (_) => const StockDocumentFormScreen(), settings: settings);
+
+        case Routes.purchaseSummary:
+          return MaterialPageRoute(builder: (_) => const PurchaseSummaryScreen(), settings: settings);
 
         case Routes.customerApp:
           return MaterialPageRoute(

@@ -2783,6 +2783,28 @@ class ApiClient {
 
   // ── Reports ───────────────────────────────────────────────────────────────
 
+  // ── Stock documents, purchase summary ─────────────────────────────────────
+
+  Future<Map<String, dynamic>> getStockDocuments(String token, Map<String, String> query) =>
+      _accounting('GET', '/api/admin/inventory/vouchers', token, query: query);
+
+  Future<Map<String, dynamic>> getStockDocument(String token, int id) =>
+      _accounting('GET', '/api/admin/inventory/vouchers/$id', token);
+
+  Future<Map<String, dynamic>> createStockDocument(String token, Map<String, dynamic> body) =>
+      _accounting('POST', '/api/admin/inventory/vouchers', token, body: body);
+
+  Future<void> voidStockDocument(String token, int id, String? reason) =>
+      _accounting('POST', '/api/admin/inventory/vouchers/$id/void', token,
+          body: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<Map<String, dynamic>> getPurchaseSummary(String token, Map<String, String> query) =>
+      _accounting('GET', '/api/admin/reports/purchases', token, query: query);
+
+  /// {productId, minStock, reorderQuantity}; null = not set.
+  Future<Map<String, dynamic>> getStockLevels(String token, int productId) =>
+      _accounting('GET', '/api/admin/inventory/stock-levels/$productId', token);
+
   // ── Batches, expiry and low stock ─────────────────────────────────────────
 
   Future<Map<String, dynamic>> getStockBatches(String token, Map<String, String> query) =>

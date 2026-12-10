@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n_ext.dart';
@@ -7,8 +8,7 @@ import '../state/auth_state.dart';
 import 'accounting_ui.dart' show parseAmount;
 
 /// A product's minimum stock and reorder quantity, one level for the whole
-/// company. The server doesn't tell the current values here, so the fields
-/// start empty: Save changes only what is typed, Clear removes both levels.
+/// company. Save changes only the fields that are filled in, Clear removes both.
 class ProductStockLevels extends StatefulWidget {
   final int productId;
   const ProductStockLevels({super.key, required this.productId});
@@ -23,6 +23,25 @@ class _ProductStockLevelsState extends State<ProductStockLevels> {
   String? _error;
   String? _done;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _prefill());
+  }
+
+  /// Shows the levels the product has now; an older server just leaves them empty.
+  Future<void> _prefill() async {
+    final token = context.read<AuthState>().token;
+    if (token == null) return;
+    try {
+      final levels = await ApiClient().getStockLevels(token, widget.productId);
+      if (!mounted) return;
+      String text(Object? v) => v is num ? NumberFormat('0.###', 'en').format(v) : '';
+      _min.text = text(levels['minStock']);
+      _reorder.text = text(levels['reorderQuantity']);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {

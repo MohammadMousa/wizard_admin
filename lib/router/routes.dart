@@ -41,6 +41,9 @@ class Routes {
   static const advertisements  = '/advertisements';
   static const landingPages    = '/landing-pages';
   static const customerApp     = '/customer-app';
+  static const stockDocuments  = '/inventory/documents';
+  static const stockDocumentNew = '/inventory/documents/new';
+  static const purchaseSummary = '/purchasing/summary';
   static const inventoryBatches = '/inventory/batches';
   static const lowStock        = '/inventory/low-stock';
   static const customers       = '/customers';

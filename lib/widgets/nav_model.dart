@@ -72,6 +72,7 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
         if (can('MANAGE_INVENTORY'))
           NavPage(Routes.inventoryAdjust, l.navStockEntry, Icons.playlist_add_outlined),
         if (stockWork || can('VIEW_INVENTORY')) ...[
+          NavPage(Routes.stockDocuments, l.navStockDocuments, Icons.description_outlined),
           NavPage(Routes.lowStock, l.navLowStock, Icons.notification_important_outlined),
           NavPage(Routes.inventoryBatches, l.navBatches, Icons.event_busy_outlined),
         ],
@@ -98,6 +99,8 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
           ],
           NavPage(Routes.suppliers, l.navSuppliers, Icons.local_shipping_outlined),
         ]),
+      if (can('VIEW_PURCHASING') || can('MANAGE_PURCHASING') || auth.canViewReports)
+        NavSection([NavPage(Routes.purchaseSummary, l.navPurchaseSummary, Icons.summarize_outlined)]),
     ]),
     Workspace('catalog', l.navCatalog, Icons.category_outlined, [
       NavSection([

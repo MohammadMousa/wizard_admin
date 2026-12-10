@@ -23,5 +23,6 @@ The interface also switches to Arabic, with a right-to-left layout.
 ## Setup notes
 
 - Backend: `../wizard` (local API at http://localhost:8082 once running)
+- Run locally: `flutter run -d chrome --web-port=4001` (the portal uses port 4001; the POS app uses 4002)
 - API base URL is read at runtime from `web/config.json`
 - Brand colors live in `lib/theme/brand.dart`
