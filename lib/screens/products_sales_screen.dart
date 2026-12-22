@@ -60,7 +60,6 @@ class _ProductsSalesScreenState extends State<ProductsSalesScreen> {
   String? _error;
 
   static final _dateFmt = DateFormat('yyyy-MM-dd');
-  static final _dispFmt = DateFormat('MMM d, yyyy');
   static final _numFmt  = NumberFormat('#,##0.00');
 
   @override
@@ -427,7 +426,7 @@ _buildSummaryPanel(scheme),
                   Text(
                     _dateRange == null
                         ? context.l.selectDateRange
-                        : '${_dispFmt.format(_dateRange!.start)}  –  ${_dispFmt.format(_dateRange!.end)}',
+                        : '${dayLabel(_dateRange!.start, languageOf(context))}  –  ${dayLabel(_dateRange!.end, languageOf(context))}',
                     style: const TextStyle(fontSize: 13),
                   ),
                 ],

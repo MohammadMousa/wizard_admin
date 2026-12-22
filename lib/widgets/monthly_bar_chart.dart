@@ -1,6 +1,7 @@
 import '../theme/brand.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../l10n/l10n_ext.dart';
 
 import '../utils/chart_ticks.dart';
 
@@ -11,7 +12,7 @@ class MonthlyBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 700;
-    if (series.isEmpty) return const Center(child: Text('No data'));
+    if (series.isEmpty) return Center(child: Text(context.l.noData));
 
     final maxVal = series
         .map((e) => (e['value'] as num?)?.toDouble() ?? 0)

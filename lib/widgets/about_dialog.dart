@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/l10n_ext.dart';
 import 'package:flutter/services.dart';
 
 import '../config/app_config.dart';
@@ -17,7 +18,7 @@ Future<void> showAboutInfoDialog(BuildContext context) async {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSt) => AlertDialog(
-        title: const Text('About'),
+        title: Text(ctx.l.menuAbout),
         content: SelectableText(
           text,
           textDirection: TextDirection.ltr,
@@ -29,9 +30,9 @@ Future<void> showAboutInfoDialog(BuildContext context) async {
               await Clipboard.setData(ClipboardData(text: text));
               setSt(() => copied = true);
             },
-            child: Text(copied ? 'Copied' : 'Copy'),
+            child: Text(copied ? ctx.l.payCopied : ctx.l.copy),
           ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l.close)),
         ],
       ),
     ),

@@ -1,3 +1,5 @@
+import '../utils/localized_name.dart';
+import '../utils/branch_names.dart';
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -241,14 +243,14 @@ class _DeviceStatusScreenState extends State<DeviceStatusScreen> {
                           DataColumn(label: Text(e, style: const TextStyle(fontWeight: FontWeight.w600))),
                       ],
                       rows: rows.map((d) {
-                        final name = (d['name'] ?? d['username'] ?? '—').toString();
+                        final name = nameInUi(d['name'], d['nameAr'], fallback: '${d['username'] ?? '—'}');
                         final lastSeen = d['lastSeenAt'] != null
                             ? _dtFmt.format(DateTime.parse(d['lastSeenAt'].toString()).toLocal())
                             : '—';
                         return DataRow(cells: [
                           DataCell(SizedBox(width: 160, child: Text(name, overflow: TextOverflow.ellipsis))),
                           DataCell(SizedBox(width: 140,
-                              child: Text(d['storeName']?.toString() ?? '—', overflow: TextOverflow.ellipsis))),
+                              child: Text(branchName(d['storeName'], id: d['storeId']), overflow: TextOverflow.ellipsis))),
                           DataCell(_OnlineBadge(online: d['online'] as bool?, offlineMinutes: (d['offlineMinutes'] as num?)?.toInt())),
                           DataCell(Text(lastSeen)),
                           DataCell(Text(d['appVersion']?.toString() ?? '—')),

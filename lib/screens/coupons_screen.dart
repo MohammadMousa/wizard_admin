@@ -150,8 +150,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(context.l.deleteCoupon),
-        content: Text('Delete "${coupon['code']}"? Past orders keep their discount, '
-            'and the code can be used again for a new coupon.'),
+        content: Text(context.l.deleteCouponBody('${coupon['code']}')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l.cancel)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l.delete)),

@@ -34,7 +34,7 @@ Future<String?> showResetPinDialog(BuildContext context, {required String name})
                 maxLength: 6,
                 onChanged: (_) => setSt(() {}),
                 decoration: InputDecoration(
-                  labelText: 'New PIN',
+                  labelText: ctx.l.newPin,
                   counterText: '',
                   prefixIcon: const Icon(Icons.pin_outlined),
                   suffixIcon: IconButton(

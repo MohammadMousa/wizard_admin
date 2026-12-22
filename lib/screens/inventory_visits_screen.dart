@@ -67,7 +67,6 @@ class _InventoryVisitsScreenState extends State<InventoryVisitsScreen> {
   String? _error;
 
   static final _dateFmt = DateFormat('yyyy-MM-dd');
-  static final _dispFmt = DateFormat('MMM d, yyyy');
   static final _dtFmt = DateFormat('yyyy-MM-dd HH:mm');
 
   static const _statuses = [null, 'ACTIVE', 'COMPLETED', 'CANCELLED'];
@@ -418,7 +417,7 @@ _buildFilters(scheme),
                   Text(
                     _dateRange == null
                         ? context.l.selectDateRange
-                        : '${_dispFmt.format(_dateRange!.start)}  –  ${_dispFmt.format(_dateRange!.end)}',
+                        : '${dayLabel(_dateRange!.start, languageOf(context))}  –  ${dayLabel(_dateRange!.end, languageOf(context))}',
                     style: const TextStyle(fontSize: 13),
                   ),
                 ],

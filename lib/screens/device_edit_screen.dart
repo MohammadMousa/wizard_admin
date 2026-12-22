@@ -1,7 +1,7 @@
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 
 import '../models/device.dart';
@@ -287,7 +287,7 @@ class _DeviceEditScreenState extends State<DeviceEditScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Locked until ${DateFormat('h:mm a').format(widget.device!.lockedUntil!.toLocal())}',
+                    context.l.lockedUntilAt(timeLabel(widget.device!.lockedUntil!.toLocal(), languageOf(context))),
                     style: const TextStyle(
                         fontSize: 11, color: Colors.red, fontWeight: FontWeight.w600),
                   ),

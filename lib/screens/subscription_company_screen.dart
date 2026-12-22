@@ -11,8 +11,10 @@ import '../utils/number_format.dart';
 import '../utils/subscription_text.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
+import '../widgets/courtesy_widgets.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/framed_card.dart';
+import '../widgets/message_dialog.dart';
 import '../widgets/subscription_dialogs.dart';
 import '../widgets/subscription_widgets.dart';
 
@@ -44,7 +46,8 @@ class _SubscriptionCompanyScreenState extends State<SubscriptionCompanyScreen> {
   }
 
   Future<void> _load({bool quiet = false}) async {
-    if (!mounted) return;
+    // Signing out closes pages, which must not then report a missing session.
+    if (!mounted || context.read<AuthState>().token == null) return;
     if (!quiet) setState(() { _loading = true; _error = null; });
     try {
       final plans = await ApiClient().getSubscriptionPlans(_token);
@@ -57,7 +60,9 @@ class _SubscriptionCompanyScreenState extends State<SubscriptionCompanyScreen> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = '$e'; _loading = false; });
+      if (!mounted || context.read<AuthState>().token == null) return;
+      setState(() { _error = '$e'; _loading = false; });
+      showErrorDialogLater(context, '$e');
     }
   }
 
@@ -106,6 +111,13 @@ class _SubscriptionCompanyScreenState extends State<SubscriptionCompanyScreen> {
                               .headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w700)),
                     ),
+                    if (detail != null && !detail.summary.exempt)
+                      IconButton(
+                        icon: const Icon(Icons.send_outlined),
+                        tooltip: l.msgSend,
+                        onPressed: () =>
+                            showMessageDialog(context, token: _token, to: widget.company),
+                      ),
                     IconButton(
                       icon: const Icon(Icons.refresh_outlined),
                       tooltip: l.refresh,
@@ -119,8 +131,6 @@ class _SubscriptionCompanyScreenState extends State<SubscriptionCompanyScreen> {
                       : detail == null || _error != null
                           ? Center(
                               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                Text(_error ?? '', style: TextStyle(color: scheme.error)),
-                                const SizedBox(height: 12),
                                 OutlinedButton(onPressed: _load, child: Text(l.retry)),
                               ]),
                             )
@@ -152,6 +162,7 @@ class _SubscriptionCompanyScreenState extends State<SubscriptionCompanyScreen> {
         if (!d.enforced) ...[const NotEnforcedNotice(), const SizedBox(height: 12)],
         _summaryCard(d),
         const SizedBox(height: 12),
+        if (s.charge != null) ...[ChargeCard(s.charge!), const SizedBox(height: 12)],
         if (s.exempt) Text(l.subExemptHelp) else _actions(d),
         if (!s.exempt) ...[
           _title(l.subPeriods),
@@ -159,7 +170,7 @@ class _SubscriptionCompanyScreenState extends State<SubscriptionCompanyScreen> {
           _title(l.subPayments),
           _payments(d),
           _title(l.subHistory),
-          HistoryList(d.history),
+          HistoryList(d.history, plans: {for (final p in _plans) p.id: p.name}),
         ],
       ],
     );
@@ -197,9 +208,12 @@ class _SubscriptionCompanyScreenState extends State<SubscriptionCompanyScreen> {
                       ? '—'
                       : priceText(context, current.price, current.currency)),
               Fact(l.subEnds, dayText(context, s.endsOn)),
+              if (s.state == 'GRACE' || s.state == 'RESTRICTED')
               Fact(l.subGraceEnds, dayText(context, s.graceEndsOn)),
               if (s.daysLeft != null) Fact(l.subDaysLeft, fmtCount(s.daysLeft)),
             ],
+            if (s.renewalMode != null)
+              Fact(l.subRenewal, renewalText(context, s.renewalMode, s.renewalBilling)),
           ]),
           if (next != null) ...[
             const SizedBox(height: 18),
@@ -247,9 +261,9 @@ class _SubscriptionCompanyScreenState extends State<SubscriptionCompanyScreen> {
         ),
         if (d.periods.isNotEmpty)
           OutlinedButton(
-            onPressed: () => _after(showExtendDialog(context,
-                send: (days, reason) => _post('extend', {'days': days, 'reason': reason}))),
-            child: Text(l.subExtend),
+            onPressed: () => _after(showCourtesyGrantDialog(context,
+                send: (body) => _post('courtesy', body))),
+            child: Text(l.crtGrantAction),
           ),
         if (d.suspended)
           OutlinedButton(

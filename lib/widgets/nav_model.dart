@@ -41,6 +41,7 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
   final all = <Workspace>[
     Workspace('home', l.navHome, Icons.home_outlined, [
       NavSection([
+        if (auth.isSuperAdmin) NavPage(Routes.platform, l.navPlatform, Icons.hub_outlined),
         if (auth.canViewReports) NavPage(Routes.dashboard, l.navDashboard, Icons.dashboard_outlined),
         if (can('MANAGE_DEVICES'))
           NavPage(Routes.deviceStatus, l.navTerminalStatus, Icons.wifi_tethering_outlined),

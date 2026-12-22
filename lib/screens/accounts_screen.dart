@@ -68,7 +68,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(context.l.deleteAccountQ),
-        content: Text('Delete "${u.username}"? This cannot be undone.'),
+        content: Text(context.l.deleteAccountBody(u.username)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l.cancel)),
           FilledButton(
@@ -209,7 +209,7 @@ class _AccountCard extends StatelessWidget {
                     if (u.storeName != null)
                       Text(u.storeName!, style: TextStyle(fontSize: 12, color: scheme.outline)),
                     if (u.lastLoginAt != null)
-                      Text('Last login: ${_fmtDate(u.lastLoginAt!)}',
+                      Text(context.l.lastLoginAt(_fmtDate(u.lastLoginAt!)),
                           style: TextStyle(fontSize: 11, color: scheme.outline)),
                   ]),
                 ],

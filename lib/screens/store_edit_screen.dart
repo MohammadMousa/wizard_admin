@@ -184,7 +184,7 @@ class _StoreEditScreenState extends State<StoreEditScreen> {
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                       const SizedBox(width: 8),
-                      Text(_isCreate ? 'New Store' : 'Edit Store',
+                      Text(_isCreate ? context.l.newBranch : context.l.editBranch,
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const Spacer(),
@@ -267,8 +267,8 @@ class _StoreEditScreenState extends State<StoreEditScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     _isCreate
-                                        ? 'URL-safe name, letters/digits/hyphens only.'
-                                        : 'Changing this may break integrations.',
+                                        ? context.l.branchSlugHelpNew
+                                        : context.l.branchSlugHelpEdit,
                                     style: TextStyle(color: scheme.outline, fontSize: 12),
                                   ),
                                   const SizedBox(height: 8),
@@ -283,8 +283,7 @@ class _StoreEditScreenState extends State<StoreEditScreen> {
                                       style: Theme.of(context).textTheme.titleSmall),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Prefix of offline order references, for example WH-01-233. '
-                                    'Up to 10 letters or digits. Leave empty to use the store id.',
+                                    context.l.shortCodeHelp,
                                     style: TextStyle(color: scheme.outline, fontSize: 12),
                                   ),
                                   const SizedBox(height: 8),
@@ -343,8 +342,7 @@ class _StoreEditScreenState extends State<StoreEditScreen> {
                                   SwitchListTile(
                                     contentPadding: EdgeInsets.zero,
                                     title: Text(context.l.public_),
-                                    subtitle: const Text(
-                                        'Public stores appear in the customer store picker'),
+                                    subtitle: Text(context.l.publicBranchHelp),
                                     value: _isPublic,
                                     onChanged: (v) => setState(() => _isPublic = v),
                                   ),

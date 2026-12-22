@@ -5,6 +5,33 @@ library;
 double? _money(Object? v) => (v as num?)?.toDouble();
 int? _int(Object? v) => (v as num?)?.toInt();
 
+/// A renewal that is waiting to be paid (automatic renewal only).
+class SubscriptionCharge {
+  final String? billing;
+  final double? amount;
+  final String currency;
+  final String? dueOn;
+  final String? periodStartsOn;
+  final String? periodEndsOn;
+
+  const SubscriptionCharge(
+      {this.billing, this.amount, required this.currency, this.dueOn, this.periodStartsOn, this.periodEndsOn});
+
+  static SubscriptionCharge? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    return SubscriptionCharge(
+      billing: raw['billing'] as String?,
+      amount: _money(raw['amount']),
+      currency: '${raw['currency'] ?? ''}',
+      dueOn: raw['dueOn'] as String?,
+      periodStartsOn: raw['periodStartsOn'] as String?,
+      periodEndsOn: raw['periodEndsOn'] as String?,
+    );
+  }
+}
+
+List<String> _strings(Object? raw) => [for (final v in (raw as List?) ?? const []) '$v'];
+
 class SubscriptionPlan {
   final int id;
   final String name;
@@ -16,6 +43,8 @@ class SubscriptionPlan {
   final int? branchLimit;
   final int? tillLimit;
   final bool offered;
+  /// Feature keys the plan includes.
+  final List<String> features;
 
   const SubscriptionPlan({
     required this.id,
@@ -26,6 +55,7 @@ class SubscriptionPlan {
     this.branchLimit,
     this.tillLimit,
     required this.offered,
+    this.features = const [],
   });
 
   factory SubscriptionPlan.fromJson(Map<String, dynamic> j) => SubscriptionPlan(
@@ -37,6 +67,7 @@ class SubscriptionPlan {
         branchLimit: _int(j['branchLimit']),
         tillLimit: _int(j['tillLimit']),
         offered: j['offered'] as bool? ?? true,
+        features: _strings(j['features']),
       );
 }
 
@@ -97,6 +128,10 @@ class SubscriptionSummary {
   final SubscriptionTerms? next;
   final int branches;
   final int tills;
+  /// MANUAL or AUTO; null while there is no subscription.
+  final String? renewalMode;
+  final String? renewalBilling;
+  final SubscriptionCharge? charge;
 
   const SubscriptionSummary({
     required this.organizationId,
@@ -112,6 +147,9 @@ class SubscriptionSummary {
     this.next,
     this.branches = 0,
     this.tills = 0,
+    this.renewalMode,
+    this.renewalBilling,
+    this.charge,
   });
 
   bool get hasSubscription => next != null;
@@ -132,6 +170,9 @@ class SubscriptionSummary {
       next: SubscriptionTerms.fromJson(j['next']),
       branches: _int(usage['branches']) ?? 0,
       tills: _int(usage['tills']) ?? 0,
+      renewalMode: j['renewalMode'] as String?,
+      renewalBilling: j['renewalBilling'] as String?,
+      charge: SubscriptionCharge.fromJson(j['charge']),
     );
   }
 }
@@ -197,9 +238,11 @@ class SubscriptionNotice {
   final String? endsOn;
   final String? graceEndsOn;
   final int? daysLeft;
+  /// What the plan includes; null means everything is allowed.
+  final List<String>? features;
 
   const SubscriptionNotice(
-      {required this.state, required this.warning, this.endsOn, this.graceEndsOn, this.daysLeft});
+      {required this.state, required this.warning, this.endsOn, this.graceEndsOn, this.daysLeft, this.features});
 
   bool get hasWarning => warning != 'NONE';
 
@@ -211,6 +254,7 @@ class SubscriptionNotice {
       endsOn: raw['endsOn'] as String?,
       graceEndsOn: raw['graceEndsOn'] as String?,
       daysLeft: _int(raw['daysLeft']),
+      features: raw['features'] is List ? _strings(raw['features']) : null,
     );
   }
 }

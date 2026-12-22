@@ -7,11 +7,15 @@ import '../models/account_user.dart';
 import '../models/category.dart';
 import '../models/device.dart';
 import '../models/employee.dart';
+import '../models/courtesy.dart';
+import '../models/invoice.dart';
+import '../models/notification.dart';
 import '../models/payment_method.dart';
 import '../models/receipt_info.dart';
 import '../models/role.dart';
 import '../models/resource.dart';
 import '../models/branch_group.dart';
+import '../utils/subscription_text.dart' show featureLabel;
 import 'app_info.dart';
 import '../models/organization.dart';
 import '../models/shipping_settings.dart';
@@ -76,12 +80,17 @@ class ApiClient {
   static String uiLanguage = 'en';
 
   /// What the portal says when the company's subscription refuses an action.
-  static String? _subscriptionRefusal(Object? code) {
+  static String? _subscriptionRefusal(Object? code, [Object? feature]) {
     final l = lookupAppLocalizations(Locale(uiLanguage));
     return switch (code) {
+      'FEATURE_NOT_IN_PLAN' => l.subRefusedFeature(feature is String ? featureLabel(l, feature) : '—'),
+      'REQUEST_PENDING' => l.subRefusedPending,
       'PLAN_LIMIT_REACHED' => l.subRefusedLimit,
       'SUBSCRIPTION_RESTRICTED' => l.subRefusedRestricted,
       'SUBSCRIPTION_SUSPENDED' => l.subRefusedSuspended,
+      'PRICE_NOT_SET' => l.subRefusedNoPrice,
+      'INVOICE_AWAITING' => l.subRefusedAwaiting,
+      'GATEWAY_UNAVAILABLE' => l.subRefusedGateway,
       _ => null,
     };
   }
@@ -89,7 +98,7 @@ class ApiClient {
   String _extractMessage(http.Response resp) {
     try {
       final body = jsonDecode(resp.body) as Map<String, dynamic>;
-      final refusal = _subscriptionRefusal(body['error']);
+      final refusal = _subscriptionRefusal(body['error'], body['feature']);
       if (refusal != null) return refusal;
       final msg = body['message'] as String? ?? 'Request failed (${resp.statusCode})';
       // Validation replies carry per-field texts; list them all in the one message.
@@ -154,6 +163,15 @@ class ApiClient {
   }
 
   /// The signed-in user's current role and permissions (GET /api/auth/me).
+  /// A company's public name and logo, for the sign-in page before anyone is signed in.
+  Future<Map<String, dynamic>> getPublicBrand(String companyCode) async {
+    final resp = await _http.get(
+        _uri('/api/public/brand').replace(queryParameters: {'companyCode': companyCode}),
+        headers: _headers());
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   Future<Map<String, dynamic>> getMe(String token) async {
     final resp = await _http.get(_uri('/api/auth/me'), headers: _headers(token: token));
     if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
@@ -2440,6 +2458,135 @@ class ApiClient {
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 
+  // ── Company theme and menu layout ─────────────────────────────────────────
+
+  Future<Map<String, dynamic>> getAppearance(String token) async {
+    final resp = await _http.get(_uri('/api/company/appearance'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// Both values are replaced; null is the default.
+  Future<void> saveAppearance(String token, {String? themeKey, String? navLayout}) async {
+    final resp = await _http.put(_uri('/api/company/appearance'),
+        headers: _headers(token: token),
+        body: jsonEncode({'themeKey': themeKey, 'navLayout': navLayout}));
+    if (resp.statusCode != 200 && resp.statusCode != 204) {
+      throw ApiException(resp.statusCode, _extractMessage(resp));
+    }
+  }
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+
+  Future<NotificationPage> getNotifications(String token,
+      {int limit = 30, int? beforeId}) async {
+    final resp = await _http.get(
+        _uri('/api/notifications?limit=$limit${beforeId == null ? '' : '&beforeId=$beforeId'}'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) {
+      return NotificationPage.fromJson(
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>);
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// One notification, or with no [id] all of them.
+  Future<void> markNotificationsRead(String token, {int? id}) async {
+    final resp = await _http.post(
+        _uri('/api/notifications/${id == null ? 'read-all' : '$id/read'}'),
+        headers: _headers(token: token));
+    if (resp.statusCode != 204 && resp.statusCode != 200) {
+      throw ApiException(resp.statusCode, _extractMessage(resp));
+    }
+  }
+
+  // ── Subscription invoices (company owner) ─────────────────────────────────
+
+  Future<dynamic> _ownCall(String method, String path, String token, [Object? body]) async {
+    final uri = _uri('/api/company/subscription$path');
+    final headers = _headers(token: token);
+    final resp = method == 'GET'
+        ? await _http.get(uri, headers: headers)
+        : await _http.post(uri,
+            headers: headers, body: body == null ? null : jsonEncode(body));
+    if (resp.statusCode == 200 || resp.statusCode == 201) {
+      return resp.bodyBytes.isEmpty ? null : jsonDecode(utf8.decode(resp.bodyBytes));
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<List<SubscriptionInvoice>> getOwnInvoices(String token) async => [
+        for (final i in await _ownCall('GET', '/invoices', token) as List)
+          SubscriptionInvoice.fromJson(i as Map<String, dynamic>),
+      ];
+
+  /// The methods on offer that can charge the subscription currency.
+  Future<List<PayMethod>> getOwnPayMethods(String token) async => [
+        for (final m in await _ownCall('GET', '/payment-methods', token) as List)
+          PayMethod.fromJson(m as Map<String, dynamic>),
+      ];
+
+  /// Replaces an open invoice.
+  Future<void> createInvoice(String token, {int? planId, required String billing}) =>
+      _ownCall('POST', '/invoices', token,
+          {if (planId != null) 'planId': planId, 'billing': billing});
+
+  Future<void> cancelOwnInvoice(String token, int id) =>
+      _ownCall('POST', '/invoices/$id/cancel', token);
+
+  /// The payment page to open. The browser comes back to [returnUrl] with the
+  /// invoice's id added.
+  Future<String> payInvoice(String token, int id,
+      {required String methodKey, required String returnUrl}) async {
+    final body = await _ownCall('POST', '/invoices/$id/pay', token,
+        {'methodKey': methodKey, 'returnUrl': returnUrl}) as Map<String, dynamic>;
+    return body['paymentUrl'] as String;
+  }
+
+  /// Asks the payment provider now and returns the invoice.
+  Future<SubscriptionInvoice> checkInvoice(String token, int id) async =>
+      SubscriptionInvoice.fromJson(
+          await _ownCall('POST', '/invoices/$id/check', token) as Map<String, dynamic>);
+
+  Future<void> claimInvoice(String token, int id, Map<String, dynamic> body) =>
+      _ownCall('POST', '/invoices/$id/claim', token, body);
+
+  /// What a short renewal costs for the company's plan.
+  Future<List<TopUpPrice>> getTopUpPrices(String token) async => [
+        for (final p in await _ownCall('GET', '/top-up-prices', token) as List)
+          TopUpPrice.fromJson(p as Map<String, dynamic>),
+      ];
+
+  /// Raises the invoice for a short renewal (replacing an open one).
+  Future<void> createTopUp(String token, {required String unit, required int count}) =>
+      _ownCall('POST', '/top-ups', token, {'unit': unit, 'count': count});
+
+  Future<List<CourtesyRequest>> getOwnCourtesy(String token) async => [
+        for (final r in await _ownCall('GET', '/courtesy-requests', token) as List)
+          CourtesyRequest.fromJson(r as Map<String, dynamic>),
+      ];
+
+  Future<void> requestCourtesy(String token, Map<String, dynamic> body) =>
+      _ownCall('POST', '/courtesy-requests', token, body);
+
+  Future<void> cancelCourtesy(String token, int id) =>
+      _ownCall('POST', '/courtesy-requests/$id/cancel', token);
+
+  Future<ReceiptFile> _receipt(String path, String token) async {
+    final resp = await _http.get(_uri(path), headers: _headers(token: token));
+    if (resp.statusCode == 200) {
+      return ReceiptFile(
+          resp.headers['content-type'] ?? 'application/octet-stream', resp.bodyBytes);
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  Future<ReceiptFile> getOwnReceipt(String token, int id) =>
+      _receipt('/api/company/subscription/invoices/$id/receipt', token);
+
   // ── Subscriptions (super admin) ───────────────────────────────────────────
 
   Future<dynamic> _subscriptionCall(String method, String path, String token,
@@ -2458,6 +2605,12 @@ class ApiClient {
     }
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
+
+  /// Subscription revenue, recurring revenue, companies by state, renewals due
+  /// and recent activity.
+  Future<Map<String, dynamic>> getPlatformDashboard(String token) async =>
+      await _subscriptionCall('GET', '/dashboard?months=12&dueDays=30&activityLimit=15', token)
+          as Map<String, dynamic>;
 
   /// `{enforced, companies: [...]}`.
   Future<Map<String, dynamic>> getSubscriptions(String token) async =>
@@ -2498,10 +2651,74 @@ class ApiClient {
     return saved is Map && saved['alreadySaved'] == true;
   }
 
+  /// Requests and direct grants of courtesy days.
+  Future<List<CourtesyRequest>> getCourtesyReport(String token, Map<String, String> filters) async => [
+        for (final r in await _subscriptionCall('GET', '/courtesy${_reportQuery(filters)}', token) as List)
+          CourtesyRequest.fromJson(r as Map<String, dynamic>),
+      ];
+
+  Future<ReceiptFile> exportCourtesyReport(
+          String token, Map<String, String> filters, String language) =>
+      _receipt(
+          '/api/admin/system/subscriptions/courtesy/export${_reportQuery({...filters, 'lang': language})}',
+          token);
+
+  Future<void> decideCourtesy(String token, int id, String action, Map<String, dynamic> body) =>
+      _subscriptionCall('POST', '/courtesy/$id/$action', token, body);
+
   /// trial, extend, suspend, resume, cancel and the two reversals.
   Future<void> postSubscriptionAction(String token, int org, String path,
           [Map<String, dynamic>? body]) =>
       _subscriptionCall('POST', '/$org/$path', token, body);
+
+  String _reportQuery(Map<String, String> filters) =>
+      filters.isEmpty ? '' : '?${Uri(queryParameters: filters).query}';
+
+  Future<List<Map<String, dynamic>>> getSubscriberReport(
+          String token, Map<String, String> filters) async =>
+      (await _subscriptionCall('GET', '/report${_reportQuery(filters)}', token) as List)
+          .cast<Map<String, dynamic>>();
+
+  /// The same rows as a spreadsheet the server builds.
+  Future<ReceiptFile> exportSubscriberReport(
+          String token, Map<String, String> filters, String language) =>
+      _receipt(
+          '/api/admin/system/subscriptions/report/export${_reportQuery({...filters, 'lang': language})}',
+          token);
+
+  /// To one company, or with no [organizationId] to all. Returns how many.
+  Future<int> sendSubscriptionMessage(String token,
+      {int? organizationId,
+      required Map<String, String> title,
+      required Map<String, String> body}) async {
+    final sent = await _subscriptionCall('POST', '/messages', token,
+        {'organizationId': organizationId, 'title': title, 'body': body});
+    return ((sent as Map)['companies'] as num).toInt();
+  }
+
+  Future<List<SubscriptionInvoice>> getSubscriptionInvoices(String token) async => [
+        for (final i in await _subscriptionCall('GET', '/invoices', token) as List)
+          SubscriptionInvoice.fromJson(i as Map<String, dynamic>),
+      ];
+
+  Future<ReceiptFile> getSubscriptionReceipt(String token, int id) =>
+      _receipt('/api/admin/system/subscriptions/invoices/$id/receipt', token);
+
+  /// approve, reject or cancel.
+  Future<void> postInvoiceAction(String token, int id, String action,
+          [Map<String, dynamic>? body]) =>
+      _subscriptionCall('POST', '/invoices/$id/$action', token, body);
+
+  Future<List<PayMethod>> getSubscriptionPayMethods(String token) async => [
+        for (final m in await _subscriptionCall('GET', '/payment-methods', token) as List)
+          PayMethod.fromJson(m as Map<String, dynamic>),
+      ];
+
+  /// A new manual method, or with [key] only the fields sent.
+  Future<void> saveSubscriptionPayMethod(String token, Map<String, dynamic> body,
+          {String? key}) =>
+      _subscriptionCall(key == null ? 'POST' : 'PATCH',
+          key == null ? '/payment-methods' : '/payment-methods/$key', token, body);
 
   // ── Shipping (per branch) ─────────────────────────────────────────────────
 

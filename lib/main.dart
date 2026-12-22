@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'l10n/l10n_ext.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'l10n/app_localizations.dart';
 import 'state/locale_state.dart';
+import 'theme/company_themes.dart';
 
 import 'models/account_user.dart';
 import 'models/category.dart';
@@ -10,10 +12,12 @@ import 'models/device.dart';
 import 'models/employee.dart';
 import 'models/role.dart';
 import 'widgets/adaptive_shell.dart';
+import 'widgets/signed_in_only.dart';
 import 'models/store.dart';
 import 'screens/roles_screen.dart';
 import 'screens/role_edit_screen.dart';
 import 'router/routes.dart';
+import 'utils/browser_return.dart';
 import 'screens/account_edit_screen.dart';
 import 'screens/accounts_screen.dart';
 import 'screens/advertisements_screen.dart';
@@ -52,6 +56,7 @@ import 'screens/inventory_visits_screen.dart';
 import 'screens/inventory_wastes_screen.dart';
 import 'screens/company_payments_screen.dart';
 import 'screens/my_subscription_screen.dart';
+import 'screens/platform_screen.dart';
 import 'screens/shipping_screen.dart';
 import 'screens/odoo_admin_screen.dart';
 import 'screens/subscription_company_screen.dart';
@@ -142,8 +147,13 @@ class WizardAdminApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final locale = context.watch<LocaleState>().locale;
     uiLanguage = locale.languageCode;
+    final company = readThemeKey(context.select<AuthState, String?>((a) => a.themeKey));
+    final arabic = context.watch<LocaleState>().isArabic;
+    // A company's dashboard carries the company's name in the browser tab.
+    final companyTitle = context.select<AuthState, String?>((a) => a.isSuperAdmin ? null : a.companyName);
     return MaterialApp(
       title: 'Wizard Admin',
+      onGenerateTitle: (_) => companyTitle ?? 'Wizard Admin',
       debugShowCheckedModeBanner: false,
       locale: locale,
       supportedLocales: LocaleState.supported,
@@ -153,9 +163,9 @@ class WizardAdminApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: _buildTheme(Brightness.light, context.watch<LocaleState>().isArabic),
-      darkTheme: _buildTheme(Brightness.dark, context.watch<LocaleState>().isArabic),
-      themeMode: context.watch<ThemeState>().mode,
+      theme: _buildTheme(Brightness.light, arabic, company.theme),
+      darkTheme: _buildTheme(Brightness.dark, arabic, company.theme),
+      themeMode: company.mode ?? context.watch<ThemeState>().mode,
       onGenerateRoute: (settings) => _withShell(settings, _route(settings)),
       // On a reload the browser's address names a page. Building it here would
       // run it before the saved session is loaded, and it would sign the user
@@ -173,7 +183,9 @@ class WizardAdminApp extends StatelessWidget {
     if (route is! MaterialPageRoute || bare.contains(settings.name)) return route;
     return MaterialPageRoute(
       settings: settings,
-      builder: (c) => AdaptiveShell(currentRoute: settings.name ?? '', child: route.builder(c)),
+      builder: (_) => SignedInOnly(
+          builder: (c) =>
+              AdaptiveShell(currentRoute: settings.name ?? '', child: route.builder(c))),
     );
   }
 
@@ -182,6 +194,13 @@ class WizardAdminApp extends StatelessWidget {
         case Routes.login:
           return MaterialPageRoute(
               builder: (_) => const LoginScreen(), settings: settings);
+
+        case Routes.platform:
+          return MaterialPageRoute(
+              builder: (context) => context.read<AuthState>().isSuperAdmin
+                  ? const PlatformScreen()
+                  : const DashboardScreen(),
+              settings: settings);
 
         case Routes.dashboard:
           return MaterialPageRoute(
@@ -312,8 +331,8 @@ class WizardAdminApp extends StatelessWidget {
 
         case Routes.inventoryTransfers:
           return MaterialPageRoute(
-              builder: (_) => InventoryOperationsScreen(
-                    title: 'Inventory Transfers',
+              builder: (context) => InventoryOperationsScreen(
+                    title: context.l.navTransfers,
                     route: Routes.inventoryTransfers,
                     exportFilePrefix: 'inventory_transfers',
                     fetcher: ApiClient().getInventoryTransfers,
@@ -322,8 +341,8 @@ class WizardAdminApp extends StatelessWidget {
 
         case Routes.inventoryReturns:
           return MaterialPageRoute(
-              builder: (_) => InventoryOperationsScreen(
-                    title: 'Inventory Returns',
+              builder: (context) => InventoryOperationsScreen(
+                    title: context.l.navReturns,
                     route: Routes.inventoryReturns,
                     exportFilePrefix: 'inventory_returns',
                     fetcher: ApiClient().getInventoryReturns,
@@ -626,9 +645,10 @@ class WizardAdminApp extends StatelessWidget {
       }
   }
 
-  ThemeData _buildTheme(Brightness brightness, bool arabic) {
-    final scheme = Brand.scheme(brightness);
-    final colors = brightness == Brightness.dark ? WizardColors.dark : WizardColors.light;
+  ThemeData _buildTheme(Brightness brightness, bool arabic, CompanyTheme? company) {
+    final scheme = Brand.scheme(brightness, company);
+    final colors = company?.colors(brightness) ??
+        (brightness == Brightness.dark ? WizardColors.dark : WizardColors.light);
     // Arabic reads in IBM Plex Sans Arabic; it is also the fallback for Arabic
     // names shown inside the English interface.
     final ui = arabic ? Brand.fontArabic : Brand.fontUi;
@@ -724,9 +744,14 @@ class _InitializerState extends State<_Initializer> {
     setState(() => _ready = true);
     if (!auth.isLoggedIn && DeploymentState.current.setupRequired) {
       Navigator.of(context).pushReplacementNamed(Routes.setup);
+    } else if (auth.isLoggedIn && returnedInvoiceId != null && auth.canViewSubscription) {
+      // Back from a payment page: the Subscription page checks the payment.
+      Navigator.of(context).pushReplacementNamed(Routes.mySubscription);
     } else if (auth.isLoggedIn) {
       Navigator.of(context).pushReplacementNamed(
-          auth.needsOrganizationPick ? Routes.organizations : Routes.dashboard);
+          auth.isSuperAdmin
+              ? Routes.platform
+              : auth.needsOrganizationPick ? Routes.organizations : Routes.dashboard);
     } else {
       Navigator.of(context).pushReplacementNamed(Routes.login);
     }

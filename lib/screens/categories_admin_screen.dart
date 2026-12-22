@@ -71,8 +71,8 @@ class _CategoriesAdminScreenState extends State<CategoriesAdminScreen> {
     final name = (cat.name[uiLanguage] ?? cat.name['en'] ?? cat.name['ar'] ?? '').toString();
     final done = await confirmAndDelete(
       context,
-      title: 'Delete category?',
-      message: 'Delete "$name" permanently? This cannot be undone.',
+      title: context.l.deleteCategoryQ,
+      message: context.l.deleteCategoryBody(name),
       action: () => ApiClient().deleteCategory(cat.id, token: token),
     );
     if (done && mounted) _load();

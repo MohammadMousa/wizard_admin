@@ -1,6 +1,7 @@
 import '../l10n/l10n_ext.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:flutter/material.dart';
+import '../utils/locale_format.dart';
 import 'package:provider/provider.dart';
 
 import '../models/employee.dart';
@@ -304,7 +305,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            'Locked until ${DateFormat('h:mm a').format(widget.employee!.lockedUntil!.toLocal())}',
+                            context.l.lockedUntilAt(timeLabel(widget.employee!.lockedUntil!.toLocal(), languageOf(context))),
                             style: const TextStyle(
                                 fontSize: 11, color: Colors.red, fontWeight: FontWeight.w600),
                           ),
@@ -585,8 +586,7 @@ class _DateField extends StatelessWidget {
   final String label;
   final DateTime? value;
   final VoidCallback onTap;
-  static final _fmt = DateFormat('MMM d, yyyy');
-
+  
   const _DateField({
     required this.label,
     required this.value,
@@ -602,7 +602,7 @@ class _DateField extends StatelessWidget {
           labelText: label,
           prefixIcon: const Icon(Icons.calendar_today_outlined),
         ),
-        child: Text(value != null ? _fmt.format(value!) : 'Not set'),
+        child: Text(value != null ? dayLabel(value!, languageOf(context)) : context.l.notSet),
       ),
     );
   }

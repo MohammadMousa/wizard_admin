@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n_ext.dart';
+import '../models/subscription.dart';
 import '../utils/subscription_text.dart';
 import 'framed_card.dart';
 
@@ -75,9 +76,43 @@ class Fact extends StatelessWidget {
   }
 }
 
+/// A renewal waiting to be paid.
+class ChargeCard extends StatelessWidget {
+  final SubscriptionCharge charge;
+  const ChargeCard(this.charge, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return SizedBox(
+      width: double.infinity,
+      child: FramedCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.payments_outlined, size: 18, color: Colors.orange.shade800),
+            const SizedBox(width: 8),
+            Text(l.subChargeDue, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+          const SizedBox(height: 10),
+          Wrap(spacing: 32, runSpacing: 14, children: [
+            Fact(l.subAmountDue, priceText(context, charge.amount, charge.currency)),
+            Fact(l.subBilling, billingText(context, charge.billing)),
+            Fact(l.subDueOn, dayText(context, charge.dueOn)),
+            Fact(l.subFrom, dayText(context, charge.periodStartsOn)),
+            Fact(l.subTo, dayText(context, charge.periodEndsOn)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
 class HistoryList extends StatelessWidget {
   final List<Map<String, dynamic>> events;
-  const HistoryList(this.events, {super.key});
+  /// Plan names by id, for entries that name a plan.
+  final Map<int, String> plans;
+  const HistoryList(this.events, {required this.plans, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -97,10 +132,11 @@ class HistoryList extends StatelessWidget {
                 Text(historyAction(context, '${e['action']}'),
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text('${momentText(context, e['at'])}  ·  ${e['actor'] ?? '—'}', style: small),
-                if ('${e['details'] ?? ''}'.isNotEmpty) Text('${e['details']}', style: small),
-                if (historyChanges(e['oldValue'], e['newValue']).isNotEmpty)
-                  Text(historyChanges(e['oldValue'], e['newValue']),
-                      style: TextStyle(fontSize: 11, color: scheme.outline)),
+                if (historyDetails(context, '${e['action']}', e['details']).isNotEmpty)
+                  Text(historyDetails(context, '${e['action']}', e['details']), style: small),
+                if (historyChanges(context, e['oldValue'], e['newValue'], plans).isNotEmpty)
+                  Text(historyChanges(context, e['oldValue'], e['newValue'], plans),
+                      style: TextStyle(fontSize: 12, color: scheme.outline)),
               ]),
             ),
           ),

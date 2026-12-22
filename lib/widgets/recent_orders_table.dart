@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../utils/localized_name.dart';
 
 import '../utils/number_format.dart';
 import '../utils/locale_format.dart';
@@ -13,7 +13,6 @@ class RecentOrdersTable extends StatelessWidget {
   final List<Map<String, dynamic>> orders;
   const RecentOrdersTable({super.key, required this.orders});
 
-  static final _dateFmt = DateFormat('MMM d, h:mm a');
 
   String _branchName(Map<String, dynamic> o) {
     final raw = o['store_display_name'];
@@ -40,7 +39,7 @@ class RecentOrdersTable extends StatelessWidget {
     final raw = o['created_at'];
     if (raw == null) return '—';
     try {
-      return _dateFmt.format(DateTime.parse(raw.toString()).toLocal());
+      return shortDateTime(DateTime.parse(raw.toString()).toLocal(), uiLanguage);
     } catch (_) {
       return raw.toString();
     }

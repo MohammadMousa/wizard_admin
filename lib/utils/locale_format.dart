@@ -49,6 +49,22 @@ class ContentDirection extends StatelessWidget {
 /// Digits stay 0-9 in both languages, to match the amounts.
 DateFormat _format(DateFormat format) => format..useNativeDigits = false;
 
+/// "Dec 21, 2026" / "21 ديسمبر 2026", digits 0-9.
+String dayLabel(DateTime day, String language) =>
+    _format(DateFormat.yMMMd(language)).format(day);
+
+/// "6:27 PM" / "6:27 م".
+String timeLabel(DateTime time, String language) =>
+    _format(DateFormat.jm(language)).format(time);
+
+/// "December 2026" / "ديسمبر 2026".
+String monthLabel(DateTime day, String language) =>
+    _format(DateFormat.yMMMM(language)).format(day);
+
+/// One letter per weekday, Sunday first, in [language].
+List<String> narrowWeekdays(String language) =>
+    DateFormat('', language).dateSymbols.NARROWWEEKDAYS;
+
 /// "Nov 26 6:27 AM" / "26 نوفمبر 6:27 ص".
 String shortDateTime(DateTime time, String language) =>
     _format(DateFormat.MMMd(language).add_jm()).format(time);

@@ -84,7 +84,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
   String? _error;
 
   static final _dateFmt = DateFormat('yyyy-MM-dd');
-  static final _dispFmt = DateFormat('MMM d, yyyy');
   static final _dtFmt   = DateFormat('yyyy-MM-dd HH:mm');
   static final _numFmt  = NumberFormat('#,##0.00');
 
@@ -713,7 +712,7 @@ th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head
                   Text(
                     _dateRange == null
                         ? context.l.selectDateRange
-                        : '${_dispFmt.format(_dateRange!.start)}  –  ${_dispFmt.format(_dateRange!.end)}',
+                        : '${dayLabel(_dateRange!.start, languageOf(context))}  –  ${dayLabel(_dateRange!.end, languageOf(context))}',
                     style: const TextStyle(fontSize: 13),
                   ),
                 ],

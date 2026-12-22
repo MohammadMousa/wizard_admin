@@ -1,6 +1,7 @@
 import '../l10n/l10n_ext.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+
+import '../utils/locale_format.dart';
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -246,7 +247,6 @@ class WizardDateChip extends StatelessWidget {
   final DateTime date;
   final bool selected;
   final VoidCallback onTap;
-  static final _fmt = DateFormat('MMM d, yyyy');
 
   const WizardDateChip({
     super.key,
@@ -279,7 +279,7 @@ class WizardDateChip extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: selected ? scheme.primary : scheme.outline)),
-            Text(_fmt.format(date),
+            Text(dayLabel(date, languageOf(context)),
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
           ],
         ),
@@ -311,7 +311,7 @@ class WizardCalendarGrid extends StatelessWidget {
     final startWeekday = firstDay.weekday % 7; // Sun=0
 
     final cells = <Widget>[
-      ...['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => Center(
+      ...narrowWeekdays(languageOf(context)).map((d) => Center(
             child: Text(d,
                 style: TextStyle(
                     fontSize: 11,
@@ -361,7 +361,6 @@ class _MonthNav extends StatelessWidget {
   final DateTime month;
   final VoidCallback? onPrev;
   final VoidCallback? onNext;
-  static final _hdr = DateFormat('MMMM yyyy');
 
   const _MonthNav({
     required this.month,
@@ -378,7 +377,7 @@ class _MonthNav extends StatelessWidget {
                   icon: const Icon(Icons.chevron_left),
                   onPressed: onPrev)
               : const SizedBox(width: 48),
-          Text(_hdr.format(month),
+          Text(monthLabel(month, languageOf(context)),
               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
           onNext != null
               ? IconButton(

@@ -332,7 +332,7 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
           const AdminSidebar(currentRoute: Routes.inventoryWastes),
           Expanded(
             child: Column(children: [
-              FormPageHeader(title: 'Record waste', saving: _saving, onSave: _save, saveLabel: 'Save waste'),
+              FormPageHeader(title: context.l.recordWaste, saving: _saving, onSave: _save, saveLabel: context.l.wasteSave),
               Expanded(
                 child: FormPageBody(children: [
                   const FormSectionLabel('WASTE'),
@@ -368,9 +368,9 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
                         controller: _scanCtrl,
                         focusNode: _scanFocus,
                         onSubmitted: _scan,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.qr_code_scanner, size: 20),
-                          hintText: 'Scan a barcode (or type it) and press Enter',
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.qr_code_scanner, size: 20),
+                          hintText: context.l.wasteScanHint,
                         ),
                       ),
                     ),
@@ -386,7 +386,7 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
                   const SizedBox(height: 10),
                   ProductSearchField(
                     key: ValueKey(_searchKey),
-                    hintText: 'Or search by name…',
+                    hintText: context.l.wasteSearchNameHint,
                     width: 360,
                     onSearch: (q) async {
                       final t = context.read<AuthState>().token;
@@ -442,13 +442,13 @@ class _WasteRecordScreenState extends State<WasteRecordScreen> {
             controller: l.qty,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textAlign: TextAlign.center,
-            decoration: const InputDecoration(isDense: true, hintText: 'Qty'),
+            decoration: InputDecoration(isDense: true, hintText: context.l.qty),
             onChanged: (_) => setState(() {}),
           ),
         ),
         IconButton(
           icon: const Icon(Icons.close, size: 18),
-          tooltip: 'Remove',
+          tooltip: context.l.remove,
           onPressed: () => setState(() { _lines.remove(l); l.qty.dispose(); }),
         ),
       ]),

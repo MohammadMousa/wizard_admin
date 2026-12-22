@@ -66,6 +66,35 @@ class AuthState extends ChangeNotifier {
   /// The company's own Subscription page: only where subscriptions apply.
   bool get canViewSubscription => !isSuperAdmin && canManageSettings && _subscriptionEnforced;
 
+  // The company's theme and menu layout. The super admin keeps the Wizard look,
+  // so the platform stays visibly apart from the companies on it.
+  String? _themeKey;
+  String? _navLayout;
+  String? get themeKey => _themeKey;
+  String get navLayout => _navLayout ?? 'top';
+
+  Future<void> _readAppearance() async {
+    final token = _token;
+    if (token == null || isSuperAdmin) {
+      _themeKey = null;
+      _navLayout = null;
+      return;
+    }
+    try {
+      final a = await ApiClient().getAppearance(token);
+      _themeKey = a['themeKey'] as String?;
+      _navLayout = a['navLayout'] as String?;
+    } catch (_) {} // an older server, or offline: the look stays
+  }
+
+  /// After the company's choice is saved.
+  void setAppearance(String? themeKey, String? navLayout) {
+    if (isSuperAdmin) return;
+    _themeKey = themeKey;
+    _navLayout = navLayout;
+    notifyListeners();
+  }
+
   Future<void> _readSubscription() async {
     final token = _token;
     if (token == null || isSuperAdmin) {
@@ -92,6 +121,7 @@ class AuthState extends ChangeNotifier {
 
   Future<void> refreshSubscription() async {
     await _readSubscription();
+    await _readAppearance();
     notifyListeners();
   }
 
@@ -104,6 +134,29 @@ class AuthState extends ChangeNotifier {
   String? get companyName {
     if (_companyName == null && _companyNameAr == null) return null;
     return nameInUi(_companyName, _companyNameAr);
+  }
+
+  // The company's picture (a relative path on the server), or null.
+  String? _companyLogo;
+  String? get companyLogoUrl => _companyLogo;
+
+  Future<void> _keepLogo(Object? path) async {
+    final next = path is String && path.isNotEmpty ? path : null;
+    final prefs = await SharedPreferences.getInstance();
+    if (next == null) {
+      await prefs.remove('admin_company_logo');
+    } else {
+      await prefs.setString('admin_company_logo', next);
+    }
+    _companyLogo = next;
+  }
+
+  Future<void> _refreshLogo() async {
+    final token = _token;
+    if (token == null || isSuperAdmin) return;
+    try {
+      await _keepLogo((await ApiClient().getMe(token))['logoUrl']);
+    } catch (_) {} // keep the saved picture
   }
 
   Future<void> _keepCompanyName(String? name, String? nameAr) async {
@@ -248,6 +301,7 @@ class AuthState extends ChangeNotifier {
     _roleName = prefs.getString('admin_role');
     _companyName = prefs.getString('admin_company_name');
     _companyNameAr = prefs.getString('admin_company_name_ar');
+    _companyLogo = prefs.getString('admin_company_logo');
     _permissions = (prefs.getStringList('admin_permissions') ?? const []).toSet();
     await _loadApiLevel();
     // The saved role and permissions are only a copy from the last login or
@@ -273,7 +327,9 @@ class AuthState extends ChangeNotifier {
     await loadOrganizations();
     await refreshVat();
     await _refreshCompanyName();
+    await _refreshLogo();
     await _readSubscription();
+    await _readAppearance();
     notifyListeners();
   }
 
@@ -294,8 +350,10 @@ class AuthState extends ChangeNotifier {
     String? appName,
     String? companyName,
     String? companyNameAr,
+    String? logoUrl,
   }) async {
     await _keepCompanyName(companyName, companyNameAr);
+    await _keepLogo(logoUrl);
     if (appName != null && appName.isNotEmpty) {
       _appName = appName;
       (await SharedPreferences.getInstance()).setString('admin_app_name', appName);
@@ -319,6 +377,7 @@ class AuthState extends ChangeNotifier {
     await refreshVat();
     await _refreshCompanyName();
     await _readSubscription();
+    await _readAppearance();
     notifyListeners();
   }
 
@@ -344,7 +403,9 @@ class AuthState extends ChangeNotifier {
     await loadOrganizations();
     await refreshVat();
     await _refreshCompanyName();
+    await _keepLogo(me['logoUrl']);
     await _readSubscription();
+    await _readAppearance();
     notifyListeners();
   }
 
@@ -373,8 +434,11 @@ class AuthState extends ChangeNotifier {
     _vatEnabled = true;
     _companyName = null;
     _companyNameAr = null;
+    _companyLogo = null;
     _subscriptionNotice = null;
     _subscriptionEnforced = false;
+    _themeKey = null;
+    _navLayout = null;
     _clearActing();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('admin_token');
@@ -383,6 +447,7 @@ class AuthState extends ChangeNotifier {
     await prefs.remove('admin_permissions');
     await prefs.remove('admin_permissions_level');
     await prefs.remove('admin_company_name');
+    await prefs.remove('admin_company_logo');
     notifyListeners();
     // Delete the session row on the server too (tokens never expire).
     if (oldToken != null) await ApiClient().logout(oldToken);

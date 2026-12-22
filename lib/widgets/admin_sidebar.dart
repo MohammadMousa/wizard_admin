@@ -34,6 +34,7 @@ class AdminSidebar extends StatefulWidget {
 
 /// Screens that make sense without a picked organization.
 const _orgFreeRoutes = {
+  Routes.platform,
   Routes.organizations,
   Routes.systemConfig,
   Routes.systemAudit,
@@ -81,7 +82,7 @@ class _AdminSidebarState extends State<AdminSidebar> {
 
     final nav = buildNav(auth, l);
     final current = menuRouteFor(nav, widget.currentRoute);
-    final shown = widget.inDrawer
+    final shown = widget.inDrawer || auth.navLayout == 'sidebar'
         ? nav
         : [workspaceFor(nav, widget.currentRoute) ?? (nav.isEmpty ? null : nav.first)]
             .nonNulls

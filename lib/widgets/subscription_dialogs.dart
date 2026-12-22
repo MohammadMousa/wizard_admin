@@ -8,22 +8,26 @@ import '../utils/locale_format.dart';
 import '../utils/subscription_text.dart';
 import 'error_dialog.dart';
 
+/// Shows a [FormDialog]; true when it was submitted.
+Future<bool> showFormDialog(BuildContext context, FormDialog dialog) => _show(context, dialog);
+
 /// A form in a dialog. [submit] sends it and returns true to close; it returns
 /// false to stay open (a check failed, or the user did not confirm). An error
 /// from the server shows in a dialog and the form stays.
-class _FormDialog extends StatefulWidget {
+class FormDialog extends StatefulWidget {
   final String title;
   final String action;
   final List<Widget> Function(BuildContext context, void Function(VoidCallback) refresh) fields;
   final Future<bool> Function(BuildContext context) submit;
-  const _FormDialog(
-      {required this.title, required this.action, required this.fields, required this.submit});
+  const FormDialog(
+      {super.key,
+      required this.title, required this.action, required this.fields, required this.submit});
 
   @override
-  State<_FormDialog> createState() => _FormDialogState();
+  State<FormDialog> createState() => _FormDialogState();
 }
 
-class _FormDialogState extends State<_FormDialog> {
+class _FormDialogState extends State<FormDialog> {
   bool _saving = false;
 
   Future<void> _submit() async {
@@ -153,7 +157,7 @@ Future<bool> showTrialDialog(BuildContext context,
   final days = TextEditingController();
   return _show(
     context,
-    _FormDialog(
+    FormDialog(
       title: context.l.subStartTrial,
       action: context.l.subStartTrial,
       fields: (c, refresh) => [
@@ -190,9 +194,13 @@ Future<bool> showTermsDialog(BuildContext context,
   final branches = TextEditingController(text: _number(detail.ownBranchLimit));
   final tills = TextEditingController(text: _number(detail.ownTillLimit));
   var applyNow = false;
+  final startMode = detail.summary.renewalMode ?? 'MANUAL';
+  final startRenewal = detail.summary.renewalBilling ?? 'MONTHLY';
+  var mode = startMode;
+  var renewal = startRenewal;
   return _show(
     context,
-    _FormDialog(
+    FormDialog(
       title: context.l.subChangeTerms,
       action: context.l.save,
       fields: (c, refresh) => [
@@ -211,6 +219,18 @@ Future<bool> showTermsDialog(BuildContext context,
         if (ownLimits) ...[
           _text(branches, c.l.subBranchLimit, help: c.l.subLimitHelp, number: true),
           _text(tills, c.l.subTillLimit, help: c.l.subLimitHelp, number: true),
+        ],
+        _dropdown<String>(c.l.subRenewal, mode, [
+          DropdownMenuItem(value: 'MANUAL', child: Text(c.l.subRenewalManual)),
+          DropdownMenuItem(value: 'AUTO', child: Text(c.l.subRenewalAuto)),
+        ], (v) => refresh(() => mode = v ?? mode)),
+        if (mode == 'AUTO') ...[
+          _dropdown<String>(c.l.subRenewalBilling, renewal, [
+            DropdownMenuItem(value: 'MONTHLY', child: Text(c.l.subMonthly)),
+            DropdownMenuItem(value: 'ANNUAL', child: Text(c.l.subAnnual)),
+          ], (v) => renewal = v ?? renewal),
+          Text(c.l.subRenewalHelp,
+              style: TextStyle(fontSize: 12, color: Theme.of(c).colorScheme.outline)),
         ],
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -240,6 +260,9 @@ Future<bool> showTermsDialog(BuildContext context,
           if (ownLimits != detail.ownLimits) 'ownLimits': ownLimits,
           if (ownLimits && (b != detail.ownBranchLimit || !detail.ownLimits)) 'ownBranchLimit': b,
           if (ownLimits && (t != detail.ownTillLimit || !detail.ownLimits)) 'ownTillLimit': t,
+          if (mode != startMode) 'renewalMode': mode,
+          if (mode == 'AUTO' && (mode != startMode || renewal != startRenewal))
+            'renewalBilling': renewal,
           if (applyNow) 'applyNow': true,
         };
         if (body.isEmpty) {
@@ -270,12 +293,14 @@ Future<bool> showPaymentDialog(BuildContext context,
   int? planId;
   final needsPlan = !detail.summary.hasSubscription;
   final amount = TextEditingController();
-  final currency = TextEditingController();
   var method = paymentMethodCodes.first;
   DateTime? paidOn;
   final reference = TextEditingController();
   final note = TextEditingController();
   var alreadySaved = false;
+
+  // Subscriptions are paid in the platform's currency; the server refuses others.
+  final code = detail.summary.next?.currency ?? plans.firstOrNull?.currency ?? '';
 
   String listPrice(BuildContext c) {
     final next = detail.summary.next;
@@ -291,7 +316,7 @@ Future<bool> showPaymentDialog(BuildContext context,
 
   return _show(
     context,
-    _FormDialog(
+    FormDialog(
       title: context.l.subRecordPayment,
       action: context.l.subRecordPayment,
       fields: (c, refresh) => [
@@ -307,8 +332,8 @@ Future<bool> showPaymentDialog(BuildContext context,
           for (final p in _choices(plans, detail.summary.next?.planId))
             DropdownMenuItem(value: p.id, child: Text(p.name)),
         ], (v) => refresh(() => planId = v)),
-        _text(amount, c.l.subAmount, help: c.l.subListPrice(listPrice(c)), number: true),
-        _text(currency, c.l.subCurrencyOptional, help: c.l.subCurrencyHelp),
+        _text(amount, code.isEmpty ? c.l.subAmount : '${c.l.subAmount} ($code)',
+            help: c.l.subListPrice(listPrice(c)), number: true),
         _dropdown<String>(c.l.subMethod, method, [
           for (final m in paymentMethodCodes)
             DropdownMenuItem(value: m, child: Text(paymentMethodText(c, m))),
@@ -333,7 +358,6 @@ Future<bool> showPaymentDialog(BuildContext context,
       ],
       submit: (c) async {
         final value = parseAmount(amount.text);
-        final code = currency.text.trim().toUpperCase();
         if (value == null || value == invalid) {
           await showErrorDialog(c, c.l.subErrAmount);
           return false;
@@ -342,20 +366,11 @@ Future<bool> showPaymentDialog(BuildContext context,
           await showErrorDialog(c, c.l.subChoosePlan);
           return false;
         }
-        if (code.isNotEmpty && !RegExp(r'^[A-Z]{3}$').hasMatch(code)) {
-          await showErrorDialog(c, c.l.errCompanyCurrency);
-          return false;
-        }
-        final shownCurrency = code.isNotEmpty
-            ? code
-            : (plans.where((p) => p.id == planId).firstOrNull?.currency ??
-                detail.summary.next?.currency ??
-                '');
         // A recorded payment is never edited, so it is read back first.
         final ok = await confirmDialog(c,
             title: c.l.subRecordPayment,
             message: c.l.subConfirmPayment(
-                moneyText(value, shownCurrency, languageOf(c)),
+                moneyText(value, code, languageOf(c)),
                 billingText(c, billing),
                 isolate(companyName)),
             action: c.l.confirm);
@@ -365,7 +380,6 @@ Future<bool> showPaymentDialog(BuildContext context,
           'billing': billing,
           'amount': value,
           'method': method,
-          if (code.isNotEmpty) 'currency': code,
           if (planId != null) 'planId': planId,
           if (paidOn != null) 'paidOn': paidOn!.toIso8601String().substring(0, 10),
           if (reference.text.trim().isNotEmpty) 'reference': reference.text.trim(),
@@ -389,7 +403,7 @@ Future<bool> showReasonDialog(BuildContext context,
   final reason = TextEditingController();
   return _show(
     context,
-    _FormDialog(
+    FormDialog(
       title: title,
       action: action,
       fields: (c, refresh) => [
@@ -408,36 +422,8 @@ Future<bool> showReasonDialog(BuildContext context,
   );
 }
 
-Future<bool> showExtendDialog(BuildContext context,
-    {required Future<void> Function(int days, String reason) send}) {
-  final days = TextEditingController();
-  final reason = TextEditingController();
-  return _show(
-    context,
-    _FormDialog(
-      title: context.l.subExtend,
-      action: context.l.subExtend,
-      fields: (c, refresh) => [
-        Text(c.l.subExtendHelp),
-        _text(days, c.l.subDays, number: true),
-        _text(reason, c.l.subReason, lines: 2),
-      ],
-      submit: (c) async {
-        final length = parseWhole(days.text);
-        if (length is! int || length < 1 || length > 365) {
-          await showErrorDialog(c, c.l.subErrDays);
-          return false;
-        }
-        if (reason.text.trim().isEmpty) {
-          await showErrorDialog(c, c.l.subErrReason);
-          return false;
-        }
-        await send(length, reason.text.trim());
-        return true;
-      },
-    ),
-  );
-}
+String _priceLabel(String label, SubscriptionPlan? plan) =>
+    plan == null || plan.currency.isEmpty ? label : '$label (${plan.currency})';
 
 /// A new plan, or the changed fields of [plan].
 Future<bool> showPlanDialog(BuildContext context,
@@ -445,13 +431,14 @@ Future<bool> showPlanDialog(BuildContext context,
   final name = TextEditingController(text: plan?.name ?? '');
   final monthly = TextEditingController(text: _number(plan?.monthlyPrice));
   final annual = TextEditingController(text: _number(plan?.annualPrice));
-  final currency = TextEditingController(text: plan?.currency ?? 'EGP');
   final branches = TextEditingController(text: _number(plan?.branchLimit));
   final tills = TextEditingController(text: _number(plan?.tillLimit));
   var offered = plan?.offered ?? true;
+  // A new plan starts with every feature, as the server does.
+  final features = {...plan?.features ?? featureKeys};
   return _show(
     context,
-    _FormDialog(
+    FormDialog(
       title: plan == null ? context.l.subNewPlan : context.l.subEditPlan,
       action: context.l.save,
       fields: (c, refresh) => [
@@ -459,9 +446,8 @@ Future<bool> showPlanDialog(BuildContext context,
           Text(c.l.subPlanEditNote,
               style: TextStyle(fontSize: 12, color: Theme.of(c).colorScheme.outline)),
         _text(name, c.l.subPlanName),
-        _text(monthly, c.l.subMonthlyPrice, help: c.l.subAgreedHelp, number: true),
-        _text(annual, c.l.subAnnualPrice, help: c.l.subAgreedHelp, number: true),
-        _text(currency, c.l.companyCurrency),
+        _text(monthly, _priceLabel(c.l.subMonthlyPrice, plan), help: c.l.subAgreedHelp, number: true),
+        _text(annual, _priceLabel(c.l.subAnnualPrice, plan), help: c.l.subAgreedHelp, number: true),
         _text(branches, c.l.subBranchLimit, help: c.l.subLimitHelp, number: true),
         _text(tills, c.l.subTillLimit, help: c.l.subLimitHelp, number: true),
         SwitchListTile(
@@ -470,10 +456,22 @@ Future<bool> showPlanDialog(BuildContext context,
           value: offered,
           onChanged: (v) => refresh(() => offered = v),
         ),
+        Text(c.l.subFeatures, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Column(children: [
+          for (final key in featureKeys)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(featureText(c, key)),
+              value: features.contains(key),
+              onChanged: (v) =>
+                  refresh(() => v == true ? features.add(key) : features.remove(key)),
+            ),
+        ]),
       ],
       submit: (c) async {
         final title = name.text.trim();
-        final code = currency.text.trim().toUpperCase();
         final m = parseAmount(monthly.text);
         final a = parseAmount(annual.text);
         final b = parseWhole(branches.text);
@@ -482,7 +480,6 @@ Future<bool> showPlanDialog(BuildContext context,
         if (title.isEmpty) problem = c.l.subErrPlanName;
         if (m == invalid || a == invalid) problem = c.l.subErrAmount;
         if (b == invalid || t == invalid) problem = c.l.subErrWhole;
-        if (!RegExp(r'^[A-Z]{3}$').hasMatch(code)) problem = c.l.errCompanyCurrency;
         if (problem != null) {
           await showErrorDialog(c, problem);
           return false;
@@ -491,7 +488,6 @@ Future<bool> showPlanDialog(BuildContext context,
           'name': title,
           'monthlyPrice': m,
           'annualPrice': a,
-          'currency': code,
           'branchLimit': b,
           'tillLimit': t,
           'offered': offered,
@@ -501,17 +497,20 @@ Future<bool> showPlanDialog(BuildContext context,
             'name': plan.name,
             'monthlyPrice': plan.monthlyPrice,
             'annualPrice': plan.annualPrice,
-            'currency': plan.currency,
             'branchLimit': plan.branchLimit,
             'tillLimit': plan.tillLimit,
             'offered': plan.offered,
           };
           all.removeWhere((key, value) => before[key] == value);
+          if (features.length != plan.features.length || !features.containsAll(plan.features)) {
+            all['features'] = features.toList();
+          }
           if (all.isEmpty) {
             await showErrorDialog(c, c.l.payNothingToSave);
             return false;
           }
         }
+        if (plan == null) all['features'] = features.toList();
         await send(all);
         return true;
       },

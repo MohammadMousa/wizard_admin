@@ -9,6 +9,7 @@ import '../utils/locale_format.dart';
 import '../utils/number_format.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
+import '../widgets/appearance_card.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/framed_card.dart';
 import '../widgets/wizard_filter_controls.dart';
@@ -599,7 +600,13 @@ class _OrganizationPropertiesScreenState extends State<OrganizationPropertiesScr
                               onRefresh: _load,
                               child: ListView(
                                 padding: EdgeInsets.fromLTRB(pagePad(context), 16, pagePad(context), 100),
-                                children: [if (_orgInfo != null) ..._orgInfoRows(scheme)],
+                                children: [
+                                  if (_orgInfo != null) ..._orgInfoRows(scheme),
+                                  if (context.read<AuthState>().canManageSettings) ...[
+                                    const SizedBox(height: 12),
+                                    const AppearanceCard(),
+                                  ],
+                                ],
                               ),
                             ),
                             _propertiesTab(scheme),

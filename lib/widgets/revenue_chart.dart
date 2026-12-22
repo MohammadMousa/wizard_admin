@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../l10n/l10n_ext.dart';
 
 import '../utils/chart_ticks.dart';
 
@@ -10,7 +11,7 @@ class RevenueChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (series.isEmpty) {
-      return const Center(child: Text('No data'));
+      return Center(child: Text(context.l.noData));
     }
     final spots = series.asMap().entries.map((e) {
       final v = (e.value['value'] as num?)?.toDouble() ?? 0;

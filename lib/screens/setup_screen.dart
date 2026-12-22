@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n_ext.dart';
+import '../widgets/language_button.dart';
 import '../router/routes.dart';
 import '../services/api_client.dart';
 import '../state/deployment_state.dart';
@@ -80,6 +81,8 @@ class _SetupScreenState extends State<SetupScreen> {
     final l = context.l;
     return Scaffold(
       backgroundColor: scheme.surfaceContainerLowest,
+      appBar: AppBar(
+          backgroundColor: Colors.transparent, elevation: 0, actions: const [LanguageButton()]),
       body: Center(
         child: SingleChildScrollView(
           child: ConstrainedBox(

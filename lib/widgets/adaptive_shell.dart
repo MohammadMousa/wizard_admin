@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../state/auth_state.dart';
 import '../theme/brand.dart';
+import 'language_button.dart';
 import 'admin_sidebar.dart';
 import 'command_palette.dart';
+import 'notification_bell.dart';
 import 'subscription_banner.dart';
+import 'workspace_rail.dart';
 import 'workspace_top_bar.dart';
 
 /// Below this width the admin uses its phone layout.
@@ -59,6 +64,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
 
   Widget _layout(BuildContext context) {
     final colors = WizardColors.of(context);
+    final rail = context.select<AuthState, bool>((a) => a.navLayout == 'rail');
     if (MediaQuery.sizeOf(context).width >= kNarrowWidth) {
       return Column(children: [
         WorkspaceTopBar(currentRoute: currentRoute),
@@ -67,18 +73,23 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
         Container(height: 14, color: colors.ground),
         // The ground also frames the sheet's far side and bottom.
         Expanded(
-          child: ColoredBox(
-            color: colors.ground,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 14, bottom: 14),
-              child: ClipRRect(
-                borderRadius: const BorderRadiusDirectional.only(
-                        topEnd: Radius.circular(12), bottomEnd: Radius.circular(12))
-                    .resolve(Directionality.of(context)),
-                child: MediaQuery.removePadding(context: context, removeTop: true, child: child),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (rail) WorkspaceRail(currentRoute: currentRoute),
+            Expanded(
+              child: ColoredBox(
+                color: colors.ground,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 14, bottom: 14),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadiusDirectional.only(
+                            topEnd: Radius.circular(12), bottomEnd: Radius.circular(12))
+                        .resolve(Directionality.of(context)),
+                    child: MediaQuery.removePadding(context: context, removeTop: true, child: child),
+                  ),
+                ),
               ),
             ),
-          ),
+          ]),
         ),
       ]);
     }
@@ -90,6 +101,8 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
         backgroundColor: colors.topbar,
         foregroundColor: Colors.white,
         actions: [
+          const LanguageButton(color: Colors.white),
+          const NotificationBell(color: Colors.white),
           IconButton(
             icon: const Icon(Icons.search),
             onPressed: () => showCommandPalette(context),
@@ -102,7 +115,11 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             onPressed: () => Scaffold.of(c).openDrawer(),
           ),
         ),
-        title: const Text('Wizard Admin', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        title: Text(
+            context.select<AuthState, String>((a) =>
+                a.isSuperAdmin ? 'Wizard' : (a.companyName ?? a.appName)),
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
       ),
       drawer: Drawer(
         width: 290,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'company_themes.dart';
+
 /// Wizard brand: plum ink and a saffron spark on a cool lilac ground. Green and
 /// red are reserved for status. Changing the look is a change in this file.
 class Brand {
@@ -15,17 +17,22 @@ class Brand {
   /// Fixed series color for charts that do not read the theme.
   static const Color chart = Color(0xFF7B55B5);
 
-  static ColorScheme scheme(Brightness b) {
+  /// The Wizard look, or with [company] that company's chosen theme.
+  static ColorScheme scheme(Brightness b, [CompanyTheme? company]) {
     final dark = b == Brightness.dark;
-    final c = dark ? WizardColors.dark : WizardColors.light;
+    final c = company?.colors(b) ?? (dark ? WizardColors.dark : WizardColors.light);
+    final main = company?.primaryFor(b);
     final base = ColorScheme.fromSeed(seedColor: const Color(0xFF3B1F5E), brightness: b);
     return base.copyWith(
-      primary: dark ? const Color(0xFFB79BEA) : const Color(0xFF3B1F5E),
-      onPrimary: dark ? const Color(0xFF1E1230) : Colors.white,
-      primaryContainer: dark ? const Color(0xFF3E2B5E) : const Color(0xFFEBE3F7),
-      onPrimaryContainer: dark ? const Color(0xFFF1EBFA) : const Color(0xFF2A1646),
-      secondary: saffron,
-      onSecondary: onSaffron,
+      primary: main ?? (dark ? const Color(0xFFB79BEA) : const Color(0xFF3B1F5E)),
+      onPrimary: company?.onPrimaryFor(b) ?? (dark ? const Color(0xFF1E1230) : Colors.white),
+      primaryContainer: main != null
+          ? Color.lerp(c.sheet, main, 0.18)
+          : dark ? const Color(0xFF3E2B5E) : const Color(0xFFEBE3F7),
+      onPrimaryContainer:
+          main != null ? c.ink : dark ? const Color(0xFFF1EBFA) : const Color(0xFF2A1646),
+      secondary: company?.accent ?? saffron,
+      onSecondary: company?.ink ?? onSaffron,
       secondaryContainer: c.warnBg,
       onSecondaryContainer: c.warn,
       error: c.bad,
@@ -39,7 +46,9 @@ class Brand {
       surfaceContainerLow: c.sheet2,
       surfaceContainer: c.sheet2,
       surfaceContainerHigh: c.sheet2,
-      surfaceContainerHighest: dark ? const Color(0xFF2F2046) : const Color(0xFFEFEBF7),
+      surfaceContainerHighest: main != null
+          ? Color.lerp(c.sheet, main, dark ? 0.14 : 0.07)
+          : dark ? const Color(0xFF2F2046) : const Color(0xFFEFEBF7),
       surfaceTint: Colors.transparent,
       inverseSurface: c.ink,
       onInverseSurface: c.sheet,

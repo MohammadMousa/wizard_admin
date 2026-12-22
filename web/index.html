@@ -18,21 +18,38 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Wizard admin dashboard">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="wizard_admin">
+  <meta name="apple-mobile-web-app-title" content="Wizard Admin">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>wizard_admin</title>
+  <title>Wizard Admin</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px; background: #2a1647;
+      color: #fff; font: 600 22px system-ui, sans-serif; z-index: 10; }
+    #splash i { width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid rgba(255,255,255,.25); border-top-color: #f5a524;
+      animation: spin .9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <div id="splash"><span>Wizard</span><i></i></div>
+  <script>
+    // Flutter announces its first frame; the loading screen then goes away.
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (s) s.remove();
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

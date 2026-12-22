@@ -11,6 +11,7 @@ import '../services/api_client.dart';
 import '../state/auth_state.dart';
 import '../state/deployment_state.dart';
 import '../theme/brand.dart';
+import '../widgets/company_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,6 +28,9 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   String? _error;
   Timer? _lockTimer;
+  Timer? _brandTimer;
+  // The company named in the code field: its name and logo, once the server knows it.
+  _CompanyBrandInfo? _brand;
   int _lockSeconds = 0;
   String _lockMessage = 'Account temporarily locked.';
 
@@ -45,12 +49,36 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  /// Shows the company's own name and logo once its code is typed.
+  void _brandFor(String code) {
+    _brandTimer?.cancel();
+    final wanted = code.trim().toLowerCase();
+    if (wanted.isEmpty) {
+      if (_brand != null) setState(() => _brand = null);
+      return;
+    }
+    _brandTimer = Timer(const Duration(milliseconds: 500), () async {
+      _CompanyBrandInfo? found;
+      try {
+        final b = await ApiClient().getPublicBrand(wanted);
+        final name = (b['name'] ?? b['nameEn'])?.toString();
+        if (name != null && name.isNotEmpty) {
+          found = _CompanyBrandInfo(name, b['nameAr']?.toString(), b['logoUrl']?.toString());
+        }
+      } catch (_) {} // an unknown code just keeps the Wizard look
+      if (mounted && _companyCode.text.trim().toLowerCase() == wanted) {
+        setState(() => _brand = found);
+      }
+    });
+  }
+
   String get _countdown =>
       '${(_lockSeconds ~/ 60).toString().padLeft(2, '0')}:${(_lockSeconds % 60).toString().padLeft(2, '0')}';
 
   @override
   void dispose() {
     _lockTimer?.cancel();
+    _brandTimer?.cancel();
     _username.dispose();
     _password.dispose();
     _companyCode.dispose();
@@ -84,9 +112,12 @@ class _LoginScreenState extends State<LoginScreen> {
           appName: _appNameFrom((data['properties'] as Map?)?['appName']),
           companyName: data['companyName'] as String?,
           companyNameAr: data['companyNameAr'] as String?,
+          logoUrl: data['logoUrl'] as String?,
         );
         nav.pushReplacementNamed(
-            auth.needsOrganizationPick ? Routes.organizations : Routes.dashboard);
+            auth.isSuperAdmin
+              ? Routes.platform
+              : auth.needsOrganizationPick ? Routes.organizations : Routes.dashboard);
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -126,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Expanded(flex: 5, child: _BrandPanel()),
+                Expanded(flex: 5, child: _BrandPanel(mark: _mark(44, nameColor: Colors.white), company: _brand != null)),
                 Expanded(
                   flex: 4,
                   child: Center(child: SingleChildScrollView(child: form)),
@@ -135,6 +166,27 @@ class _LoginScreenState extends State<LoginScreen> {
             )
           : Center(child: SingleChildScrollView(child: form)),
     );
+  }
+
+  /// The company's mark when its code is known, otherwise Wizard's.
+  Widget _mark(double size, {Color? nameColor}) {
+    final b = _brand;
+    if (b == null) return _BrandMark(size: size, nameColor: nameColor);
+    final name = context.read<LocaleState>().isArabic ? (b.nameAr ?? b.name) : b.name;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      CompanyLogo(logoUrl: b.logoUrl, name: name, size: size),
+      SizedBox(width: size * 0.3),
+      Flexible(
+        child: Text(name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontFamily: Brand.fontDisplay,
+                fontWeight: FontWeight.w700,
+                fontSize: size * 0.5,
+                color: nameColor ?? Theme.of(context).colorScheme.primary)),
+      ),
+    ]);
   }
 
   Widget _form(BuildContext context, AppLocalizations l, ColorScheme scheme,
@@ -146,7 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showBrand) ...[
-          const Center(child: _BrandMark(size: 56)),
+          Center(child: _mark(56)),
           const SizedBox(height: 12),
           Text(l.loginTagline,
               textAlign: TextAlign.center,
@@ -191,6 +243,7 @@ class _LoginScreenState extends State<LoginScreen> {
             autocorrect: false,
             textDirection: TextDirection.ltr,
             textInputAction: TextInputAction.done,
+            onChanged: _brandFor,
             onSubmitted: (_) => _login(),
             decoration: InputDecoration(
               labelText: l.loginCompanyCode,
@@ -267,7 +320,9 @@ class _BrandMark extends StatelessWidget {
 /// Left side of the wide sign-in page: the brand on a plum gradient with a
 /// short tagline and what the dashboard is for.
 class _BrandPanel extends StatelessWidget {
-  const _BrandPanel();
+  final Widget mark;
+  final bool company;
+  const _BrandPanel({required this.mark, required this.company});
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +389,7 @@ class _BrandPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _BrandMark(size: 44, nameColor: Colors.white),
+                mark,
                 const Spacer(),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
@@ -355,7 +410,7 @@ class _BrandPanel extends StatelessWidget {
                   ]),
                 ),
                 const Spacer(),
-                Text(l.appTitle,
+                Text(company ? l.brandPoweredBy : l.appTitle,
                     style: TextStyle(color: onPlum.withValues(alpha: 0.5), fontSize: 12)),
               ],
             ),
@@ -364,6 +419,12 @@ class _BrandPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CompanyBrandInfo {
+  final String name;
+  final String? nameAr, logoUrl;
+  const _CompanyBrandInfo(this.name, this.nameAr, this.logoUrl);
 }
 
 /// appName is stored as {"en":"Wizard","ar":"..."}; use the English name.

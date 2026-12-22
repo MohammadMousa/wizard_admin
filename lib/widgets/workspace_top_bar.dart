@@ -9,11 +9,14 @@ import '../state/auth_state.dart';
 import '../state/locale_state.dart';
 import '../state/theme_state.dart';
 import '../theme/brand.dart';
+import 'company_logo.dart';
+import '../theme/company_themes.dart';
 import '../utils/role_labels.dart';
 import 'about_dialog.dart';
 import 'command_palette.dart';
 import 'error_dialog.dart';
 import 'nav_model.dart';
+import 'notification_bell.dart';
 
 const double kTopBarHeight = 56;
 const _chipFill = Color(0x14FFFFFF);
@@ -39,15 +42,9 @@ class WorkspaceTopBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(children: [
-            const Icon(Icons.auto_awesome, color: Brand.saffron, size: 20),
-            const SizedBox(width: 8),
-            const Text('Wizard',
-                style: TextStyle(
-                    fontFamily: Brand.fontDisplay,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                    color: Colors.white)),
-            if (width >= 1100) ...[
+            if (auth.isSuperAdmin) const _WizardBrand() else const _CompanyBrand(),
+            // A page about the whole platform belongs to no company.
+            if (auth.isSuperAdmin && width >= 1100 && currentRoute != Routes.platform) ...[
               const SizedBox(width: 16),
               ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 220),
@@ -57,24 +54,26 @@ class WorkspaceTopBar extends StatelessWidget {
             Expanded(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
+                // The other layouts list the workspaces at the side.
                 child: Row(children: [
-                  for (final w in nav) _Tab(workspace: w, selected: w.id == active),
+                  if (auth.navLayout == 'top')
+                    for (final w in nav) _Tab(workspace: w, selected: w.id == active),
                 ]),
               ),
             ),
             const SizedBox(width: 8),
-            if (width >= 1360)
+            if (width >= 1600)
               _Chip(
                 onTap: () => showCommandPalette(context),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.search, size: 15, color: Color(0xFFBBAED3)),
+                  Icon(Icons.search, size: 15, color: colors.topbarInk.withValues(alpha: 0.75)),
                   const SizedBox(width: 8),
                   Text(context.l.searchOrJump,
-                      style: const TextStyle(fontSize: 13, color: Color(0xFFBBAED3))),
+                      style: TextStyle(fontSize: 13, color: colors.topbarInk.withValues(alpha: 0.75))),
                   const SizedBox(width: 20),
-                  const Text('Ctrl K',
+                  Text('Ctrl K',
                       textDirection: TextDirection.ltr,
-                      style: TextStyle(fontSize: 12, color: Color(0xFFE9E2F5))),
+                      style: TextStyle(fontSize: 12, color: colors.topbarInk)),
                 ]),
               )
             else
@@ -83,8 +82,10 @@ class WorkspaceTopBar extends StatelessWidget {
                 icon: Icon(Icons.search, size: 20, color: colors.topbarInk),
                 onPressed: () => showCommandPalette(context),
               ),
+            NotificationBell(color: colors.topbarInk),
             const SizedBox(width: 6),
-            IconButton(
+            // Nothing to switch when the company fixes light or dark.
+            if (readThemeKey(auth.themeKey).mode == null) IconButton(
               tooltip: context.l.toggleTheme,
               icon: Icon(
                   Theme.of(context).brightness == Brightness.dark
@@ -106,6 +107,75 @@ class WorkspaceTopBar extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The platform portal: the Wizard mark and name, labelled so it is never
+/// taken for a company's dashboard.
+class _WizardBrand extends StatelessWidget {
+  const _WizardBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WizardColors.of(context);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.auto_awesome, color: Brand.saffron, size: 20),
+      const SizedBox(width: 8),
+      const Text('Wizard',
+          style: TextStyle(
+              fontFamily: Brand.fontDisplay,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              color: Colors.white)),
+      const SizedBox(width: 10),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+            color: Brand.saffron.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
+        child: Text(context.l.brandPlatform.toUpperCase(),
+            style: TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: colors.topbarInk)),
+      ),
+    ]);
+  }
+}
+
+/// A company's dashboard: the company is the brand, Wizard a small credit.
+class _CompanyBrand extends StatelessWidget {
+  const _CompanyBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WizardColors.of(context);
+    final auth = context.watch<AuthState>();
+    final name = auth.companyName ?? auth.appName;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      CompanyLogo(logoUrl: auth.companyLogoUrl, name: name, size: 36),
+      const SizedBox(width: 10),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 240),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontFamily: Brand.fontDisplay,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    height: 1.15,
+                    color: Colors.white)),
+            Text(context.l.brandPoweredBy,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 10, height: 1.2, color: colors.topbarInk.withValues(alpha: 0.7))),
+          ],
+        ),
+      ),
+    ]);
   }
 }
 
@@ -151,7 +221,7 @@ class _Tab extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
-                            color: selected ? Colors.white : const Color(0xFFB9AAD3))),
+                            color: selected ? Colors.white : WizardColors.of(context).topbarInk.withValues(alpha: 0.72))),
                   ),
                 ),
               ),
@@ -159,7 +229,7 @@ class _Tab extends StatelessWidget {
                 height: 3,
                 margin: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
-                  color: selected ? Brand.saffron : Colors.transparent,
+                  color: selected ? Theme.of(context).colorScheme.secondary : Colors.transparent,
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                 ),
               ),
@@ -186,7 +256,7 @@ class OrganizationChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(color: _chipFill, borderRadius: BorderRadius.circular(8)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const CircleAvatar(radius: 4, backgroundColor: Brand.saffron),
+        CircleAvatar(radius: 4, backgroundColor: Theme.of(context).colorScheme.secondary),
         const SizedBox(width: 8),
         Flexible(
           child: Text(name,
@@ -349,13 +419,13 @@ class _AccountMenuState extends State<AccountMenu> {
       ],
       child: CircleAvatar(
         radius: 16,
-        backgroundColor: Brand.saffron,
+        backgroundColor: scheme.secondary,
         foregroundImage: avatarId == null ? null : NetworkImage(ApiClient().resourceUrl(avatarId)),
         onForegroundImageError: avatarId == null ? null : (_, _) {},
         child: initial.isEmpty
-            ? const Icon(Icons.person_outline, size: 18, color: Brand.onSaffron)
+            ? Icon(Icons.person_outline, size: 18, color: scheme.onSecondary)
             : Text(initial,
-                style: const TextStyle(color: Brand.onSaffron, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: scheme.onSecondary, fontWeight: FontWeight.w700)),
       ),
     );
   }

@@ -89,7 +89,6 @@ class _InventoryOperationsScreenState extends State<InventoryOperationsScreen> {
   String? _error;
 
   static final _dateFmt = DateFormat('yyyy-MM-dd');
-  static final _dispFmt = DateFormat('MMM d, yyyy');
   static final _dtFmt = DateFormat('yyyy-MM-dd HH:mm');
 
   @override
@@ -367,7 +366,7 @@ _buildFilters(scheme),
             ),
             const SizedBox(width: 8),
             ],
-            IconButton(icon: const Icon(Icons.refresh_outlined), tooltip: 'Refresh', onPressed: _load),
+            IconButton(icon: const Icon(Icons.refresh_outlined), tooltip: context.l.refresh, onPressed: _load),
           ],
         ),
       );
@@ -415,7 +414,7 @@ _buildFilters(scheme),
                   Text(
                     _dateRange == null
                         ? 'Select date range'
-                        : '${_dispFmt.format(_dateRange!.start)}  –  ${_dispFmt.format(_dateRange!.end)}',
+                        : '${dayLabel(_dateRange!.start, languageOf(context))}  –  ${dayLabel(_dateRange!.end, languageOf(context))}',
                     style: const TextStyle(fontSize: 13),
                   ),
                 ],
@@ -423,7 +422,7 @@ _buildFilters(scheme),
             ),
           ),
           ProductSearchField(
-            hintText: 'Search product…',
+            hintText: context.l.searchProduct,
             onSearch: (query) async {
               final token = context.read<AuthState>().token;
               if (token == null) return [];

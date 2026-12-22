@@ -1,4 +1,5 @@
 import '../l10n/l10n_ext.dart';
+import '../widgets/language_button.dart';
 import 'package:flutter/material.dart';
 
 import '../router/routes.dart';
@@ -56,7 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l.registerAccount)),
+      appBar: AppBar(title: Text(context.l.registerAccount), actions: const [LanguageButton()]),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -90,9 +91,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           controller: _username,
                           textInputAction: TextInputAction.next,
                           autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: 'Username',
-                            prefixIcon: Icon(Icons.person_outline),
+                          decoration: InputDecoration(
+                            labelText: context.l.loginUsername,
+                            prefixIcon: const Icon(Icons.person_outline),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -102,7 +103,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           textInputAction: TextInputAction.done,
                           onSubmitted: (_) => _submit(),
                           decoration: InputDecoration(
-                            labelText: 'Password',
+                            labelText: context.l.loginPassword,
                             prefixIcon: const Icon(Icons.key_outlined),
                             suffixIcon: IconButton(
                               icon: Icon(_obscurePassword

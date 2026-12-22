@@ -1,6 +1,7 @@
 class Routes {
   static const login           = '/login';
   static const dashboard       = '/dashboard';
+  static const platform        = '/platform';
   static const profile         = '/profile';
   static const productsSales   = '/reports/products-sales';
   static const orders          = '/reports/orders';
