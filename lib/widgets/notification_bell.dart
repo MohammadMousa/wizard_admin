@@ -82,7 +82,7 @@ class _NotificationBellState extends State<NotificationBell> {
       nav.pushReplacementNamed(Routes.mySubscription);
       return;
     }
-    if (n.type == 'PAYMENT_CLAIMED' || n.type == 'PAID_TWICE') {
+    if (n.type == 'PAYMENT_CLAIMED' || n.type == 'PAID_TWICE' || n.type == 'CARD_CHARGE_GAVE_UP') {
       nav.pushReplacementNamed(Routes.subscriptions, arguments: 'invoices');
       return;
     }

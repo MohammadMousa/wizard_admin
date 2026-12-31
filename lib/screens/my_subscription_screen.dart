@@ -41,6 +41,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> {
   List<SubscriptionPlan> _plans = const [];
   List<SubscriptionInvoice> _invoices = const [];
   List<PayMethod> _methods = const [];
+  Map<String, dynamic> _card = const {};
   bool _busy = false;
 
   @override
@@ -65,8 +66,15 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> {
       final enforced = data['enforced'] == true;
       final invoices = enforced ? await api.getOwnInvoices(token) : <SubscriptionInvoice>[];
       final methods = enforced ? await api.getOwnPayMethods(token) : <PayMethod>[];
+      var card = <String, dynamic>{};
+      if (enforced) {
+        try {
+          card = await api.getOwnCard(token);
+        } catch (_) {/* the card is optional; the page works without it */}
+      }
       if (!mounted) return;
       setState(() {
+        _card = card;
         _invoices = invoices;
         _methods = methods;
         _summary = enforced ? SubscriptionSummary.fromJson(data) : null;
@@ -183,10 +191,16 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> {
   Future<void> _payOnline(SubscriptionInvoice invoice) async {
     final key = await choosePayProvider(context, [for (final m in _methods) if (m.isGateway) m]);
     if (key == null || !mounted) return;
+    var saveCard = false;
+    if (key == 'stripe' && _card['saved'] != true) {
+      final answer = await askKeepCard(context);
+      if (answer == null || !mounted) return;
+      saveCard = answer;
+    }
     setState(() => _busy = true);
     try {
-      openInThisTab(await ApiClient()
-          .payInvoice(_token, invoice.id, methodKey: key, returnUrl: appReturnUrl()));
+      openInThisTab(await ApiClient().payInvoice(_token, invoice.id,
+          methodKey: key, returnUrl: appReturnUrl(), saveCard: saveCard));
     } catch (e) {
       if (mounted) await showErrorDialog(context, '$e');
     }
@@ -212,6 +226,40 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> {
         message: context.l.invCancelConfirm(isolateLtr(invoice.number)),
         action: context.l.invCancel);
     if (yes) await _act(() => ApiClient().cancelOwnInvoice(_token, invoice.id));
+  }
+
+  Future<void> _removeCard() async {
+    final yes = await confirmDialog(context,
+        title: context.l.cardRemove,
+        message: context.l.cardRemoveConfirm,
+        action: context.l.cardRemove);
+    if (yes) await _act(() => ApiClient().removeOwnCard(_token));
+  }
+
+  List<Widget> _cardSection() {
+    if (_card['saved'] != true) return const [];
+    final l = context.l;
+    final month = '${_card['expMonth']}'.padLeft(2, '0');
+    final brand = '${_card['brand'] ?? ''}';
+    return [
+      const SizedBox(height: 12),
+      SizedBox(
+        width: double.infinity,
+        child: FramedCard(
+          child: Row(children: [
+            const Icon(Icons.credit_card_outlined),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                  l.cardSaved(brand.isEmpty ? '' : '${brand[0].toUpperCase()}${brand.substring(1)}',
+                      isolateLtr('${_card['last4']}'), isolateLtr('$month/${_card['expYear']}')),
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+            TextButton(onPressed: _busy ? null : _removeCard, child: Text(l.cardRemove)),
+          ]),
+        ),
+      ),
+    ];
   }
 
   List<Widget> _invoiceSection() {
@@ -250,6 +298,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> {
           child: Text(l.subRefusedAwaiting,
               style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
         ),
+      ..._cardSection(),
       const SizedBox(height: 12),
       if (_invoices.isEmpty) Text(l.invNone, style: TextStyle(color: scheme.outline)),
       for (final i in _invoices)

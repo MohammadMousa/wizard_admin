@@ -100,6 +100,32 @@ Future<String?> choosePayProvider(BuildContext context, List<PayMethod> gateways
   );
 }
 
+/// Before paying by Stripe: keep the card for automatic renewal? Null when
+/// cancelled, otherwise the checkbox.
+Future<bool?> askKeepCard(BuildContext context) {
+  var keep = false;
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, set) => AlertDialog(
+        title: Text(ctx.l.invPayOnline),
+        content: CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: keep,
+          onChanged: (v) => set(() => keep = v == true),
+          title: Text(ctx.l.cardKeep),
+          subtitle: Text(ctx.l.cardKeepHint),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, keep), child: Text(ctx.l.invPayOnline)),
+        ],
+      ),
+    ),
+  );
+}
+
 /// "I've paid": how, the reference, and optionally the receipt.
 Future<bool> showClaimDialog(BuildContext context,
     {required SubscriptionInvoice invoice,

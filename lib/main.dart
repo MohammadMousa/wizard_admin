@@ -56,6 +56,9 @@ import 'screens/inventory_visits_screen.dart';
 import 'screens/inventory_wastes_screen.dart';
 import 'screens/company_payments_screen.dart';
 import 'screens/my_subscription_screen.dart';
+import 'screens/zatca_screen.dart';
+import 'screens/reviews_screen.dart';
+import 'screens/digital_orders_screen.dart';
 import 'screens/platform_screen.dart';
 import 'screens/shipping_screen.dart';
 import 'screens/odoo_admin_screen.dart';
@@ -225,6 +228,18 @@ class WizardAdminApp extends StatelessWidget {
         case Routes.shipping:
           return MaterialPageRoute(
               builder: (_) => const ShippingScreen(), settings: settings);
+
+        case Routes.reviews:
+          return MaterialPageRoute(
+              builder: (_) => const ReviewsScreen(), settings: settings);
+
+        case Routes.digitalOrders:
+          return MaterialPageRoute(
+              builder: (_) => const DigitalOrdersScreen(), settings: settings);
+
+        case Routes.zatca:
+          return MaterialPageRoute(
+              builder: (_) => const ZatcaScreen(), settings: settings);
 
         case Routes.mySubscription:
           return MaterialPageRoute(

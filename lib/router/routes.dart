@@ -30,6 +30,9 @@ class Routes {
   static const systemAudit     = '/system/audit';
   static const mySubscription      = '/subscription';
   static const shipping            = '/shipping';
+  static const zatca               = '/zatca';
+  static const reviews             = '/reviews';
+  static const digitalOrders       = '/digital-orders';
   static const subscriptions       = '/system/subscriptions';
   static const subscriptionCompany = '/system/subscriptions/company';
   static const organizations   = '/organizations';

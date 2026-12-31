@@ -962,6 +962,14 @@ class ApiClient {
     throw ApiException(resp.statusCode, _extractMessage(resp));
   }
 
+  /// Sends the card part of a pending return back to the card (Stripe only).
+  Future<Map<String, dynamic>> refundReturnToCard(String token, int id) async {
+    final resp = await _http.post(_uri('/api/admin/returns/$id/refund-to-card'),
+        headers: _headers(token: token));
+    if (resp.statusCode == 200) return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   // ── Stocktakes ───────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>> getStocktakes(String token, {
@@ -2503,6 +2511,60 @@ class ApiClient {
     }
   }
 
+  // ── Reviews and digital products ─────────────────────────────────────────
+
+  /// One JSON call for the reviews / digital endpoints; the answer, or null when empty.
+  Future<dynamic> jsonCall(String method, String path, String token, [Object? body]) async {
+    final uri = _uri(path);
+    final headers = _headers(token: token);
+    final encoded = body == null ? null : jsonEncode(body);
+    final resp = switch (method) {
+      'GET' => await _http.get(uri, headers: headers),
+      'PUT' => await _http.put(uri, headers: headers, body: encoded),
+      'DELETE' => await _http.delete(uri, headers: headers),
+      _ => await _http.post(uri, headers: headers, body: encoded),
+    };
+    if (resp.statusCode >= 200 && resp.statusCode < 300) {
+      return resp.bodyBytes.isEmpty ? null : jsonDecode(utf8.decode(resp.bodyBytes));
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  /// Attaches a file to a digital product; answers the product's settings.
+  Future<Map<String, dynamic>> uploadDigitalFile(
+      String token, int productId, Uint8List bytes, String filename, String mimeType,
+      {required bool sample}) async {
+    final request = http.MultipartRequest('POST', _uri('/api/products/$productId/digital/files'))
+      ..headers.addAll(authHeaders(token))
+      ..fields['sample'] = '$sample'
+      ..files.add(http.MultipartFile.fromBytes('file', bytes,
+          filename: filename,
+          contentType: http.MediaType.parse(mimeType.isNotEmpty ? mimeType : 'application/octet-stream')));
+    final resp = await http.Response.fromStream(await _http.send(request));
+    if (resp.statusCode >= 200 && resp.statusCode < 300) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // ── ZATCA e-invoicing (company, or the super admin for Wizard's own) ───
+
+  Future<dynamic> zatcaCall(String method, String path, String token,
+      {required bool platform, Object? body}) async {
+    final uri = _uri('${platform ? '/api/admin/system/zatca' : '/api/company/zatca'}$path');
+    final headers = _headers(token: token);
+    final encoded = body == null ? null : jsonEncode(body);
+    final resp = switch (method) {
+      'GET' => await _http.get(uri, headers: headers),
+      'PUT' => await _http.put(uri, headers: headers, body: encoded),
+      _ => await _http.post(uri, headers: headers, body: encoded),
+    };
+    if (resp.statusCode >= 200 && resp.statusCode < 300) {
+      return resp.bodyBytes.isEmpty ? null : jsonDecode(utf8.decode(resp.bodyBytes));
+    }
+    throw ApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   // ── Subscription invoices (company owner) ─────────────────────────────────
 
   Future<dynamic> _ownCall(String method, String path, String token, [Object? body]) async {
@@ -2510,9 +2572,11 @@ class ApiClient {
     final headers = _headers(token: token);
     final resp = method == 'GET'
         ? await _http.get(uri, headers: headers)
-        : await _http.post(uri,
-            headers: headers, body: body == null ? null : jsonEncode(body));
-    if (resp.statusCode == 200 || resp.statusCode == 201) {
+        : method == 'DELETE'
+            ? await _http.delete(uri, headers: headers)
+            : await _http.post(uri,
+                headers: headers, body: body == null ? null : jsonEncode(body));
+    if (resp.statusCode == 200 || resp.statusCode == 201 || resp.statusCode == 204) {
       return resp.bodyBytes.isEmpty ? null : jsonDecode(utf8.decode(resp.bodyBytes));
     }
     throw ApiException(resp.statusCode, _extractMessage(resp));
@@ -2540,11 +2604,20 @@ class ApiClient {
   /// The payment page to open. The browser comes back to [returnUrl] with the
   /// invoice's id added.
   Future<String> payInvoice(String token, int id,
-      {required String methodKey, required String returnUrl}) async {
-    final body = await _ownCall('POST', '/invoices/$id/pay', token,
-        {'methodKey': methodKey, 'returnUrl': returnUrl}) as Map<String, dynamic>;
+      {required String methodKey, required String returnUrl, bool saveCard = false}) async {
+    final body = await _ownCall('POST', '/invoices/$id/pay', token, {
+      'methodKey': methodKey,
+      'returnUrl': returnUrl,
+      if (saveCard) 'saveCard': true,
+    }) as Map<String, dynamic>;
     return body['paymentUrl'] as String;
   }
+
+  /// The card kept for automatic renewal: `{saved, brand, last4, expMonth, expYear, ...}`.
+  Future<Map<String, dynamic>> getOwnCard(String token) async =>
+      (await _ownCall('GET', '/card', token) as Map<String, dynamic>?) ?? const {};
+
+  Future<void> removeOwnCard(String token) => _ownCall('DELETE', '/card', token);
 
   /// Asks the payment provider now and returns the invoice.
   Future<SubscriptionInvoice> checkInvoice(String token, int id) async =>

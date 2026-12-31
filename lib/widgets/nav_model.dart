@@ -110,6 +110,10 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
           NavPage(Routes.missingProducts, l.navMissingProducts, Icons.search_off_outlined),
         ],
         NavPage(Routes.categories, l.navCategories, Icons.category_outlined),
+        if (can('EDIT_PRODUCTS'))
+          NavPage(Routes.reviews, l.navReviews, Icons.rate_review_outlined),
+        if (can('VIEW_ALL_ORDERS'))
+          NavPage(Routes.digitalOrders, l.navDigitalOrders, Icons.cloud_download_outlined),
       ]),
     ]),
     Workspace('marketing', l.navMarketing, Icons.campaign_outlined, [
@@ -155,6 +159,8 @@ List<Workspace> buildNav(AuthState auth, AppLocalizations l) {
           NavPage(Routes.organizationProperties, l.navOrganizationSettings, Icons.tune),
         if (auth.canViewSubscription)
           NavPage(Routes.mySubscription, l.navMySubscription, Icons.card_membership_outlined),
+        if (auth.canManageSettings || auth.isSuperAdmin)
+          NavPage(Routes.zatca, l.navZatca, Icons.receipt_long_outlined),
         if (can('MANAGE_STORES')) ...[
           NavPage(Routes.stores, l.navBranches, Icons.store_outlined),
           NavPage(Routes.shipping, l.navShipping, Icons.local_shipping_outlined),

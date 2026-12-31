@@ -16,6 +16,7 @@ import '../utils/purchasing_ui.dart';
 import '../widgets/adaptive_shell.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/error_dialog.dart';
+import '../widgets/subscription_dialogs.dart' show confirmDialog;
 import '../widgets/wizard_date_picker.dart';
 import '../widgets/wizard_filter_controls.dart';
 import '../widgets/wizard_pagination_bar.dart';
@@ -459,6 +460,30 @@ class _ReturnDetailDialogState extends State<_ReturnDetailDialog> {
   bool _changed = false;
   bool _busy = false;
 
+  Future<void> _refundToCard() async {
+    final l = context.l;
+    final yes = await confirmDialog(context,
+        title: l.crRefundCardQ, message: l.crRefundCardBody, action: l.crRefundCard);
+    if (!yes || !mounted) return;
+    final token = context.read<AuthState>().token;
+    if (token == null) return;
+    setState(() => _busy = true);
+    try {
+      final r = await ApiClient().refundReturnToCard(token, (_ret['id'] as num).toInt());
+      if (!mounted) return;
+      setState(() {
+        _ret = r;
+        _changed = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.crMarked)));
+    } on ApiException catch (e) {
+      // 409: the message says why; for MyFatoorah the manual button remains.
+      if (mounted) await showErrorDialog(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _markRefunded() async {
     final l = context.l;
     final ref = TextEditingController();
@@ -588,8 +613,14 @@ class _ReturnDetailDialogState extends State<_ReturnDetailDialog> {
         ),
       ),
       actions: [
-        if (pending && canMark)
+        if (pending && canMark && _ret['refundMethod'] != 'CASH')
           FilledButton.icon(
+            icon: const Icon(Icons.credit_card_outlined, size: 18),
+            label: Text(l.crRefundCard),
+            onPressed: _busy ? null : _refundToCard,
+          ),
+        if (pending && canMark)
+          OutlinedButton.icon(
             icon: const Icon(Icons.check_circle_outline, size: 18),
             label: Text(l.crMarkRefunded),
             onPressed: _busy ? null : _markRefunded,
